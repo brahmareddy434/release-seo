@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Sora", ui-sans-serif, system-ui, sans-serif;
+  --color-canvas: #f3f6f5;
+  --color-surface: #ffffff;
+  --color-ink: #102033;
+  --color-navy: #0c2340;
+  --color-muted: #5c6b7a;
+  --color-line: #d5e0e2;
+  --color-teal: #0e6b66;
+  --color-teal-dark: #0a524e;
+  --color-on-teal: #f3fffc;
+  --color-on-navy: #e7eef2;
+  --color-amber: #8a5a00;
+  --color-amber-bg: #fff6e4;
+  --color-danger: #9f1d1d;
+  --color-danger-bg: #fdecec;
+  --color-on-danger: #fff7f6;
+  --color-ok-bg: #e7f6f4;
+  --color-soft: #eef3f4;
+  --radius-card: 1rem;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  body {
+    font-family: var(--font-sans);
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-teal);
+    outline-offset: 2px;
+  }
+}
+
+.overlay {
+  background: color-mix(in srgb, var(--color-navy) 46%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

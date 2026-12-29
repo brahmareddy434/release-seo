@@ -1,0 +1,29 @@
+# Process-per-bounded-context. The same image, a different SERVICE.
+# The gateway is the only public edge. Workers share nothing but the
+# queue port (here, the outbox contract). No service is given another's
+# database credentials.
+
+services:
+  gateway:
+    image: python:3.12-slim
+    working_dir: /app
+    volumes: [".:/app"]
+    command: python -m release_seo
+    environment:
+      SERVICE: gateway
+
+  editorial:
+    image: python:3.12-slim
+    working_dir: /app
+    volumes: [".:/app"]
+    command: python -c "import release_seo.services.editorial as s; print(s.__doc__)"
+    environment:
+      SERVICE: editorial
+
+  delivery:
+    image: python:3.12-slim
+    working_dir: /app
+    volumes: [".:/app"]
+    command: python -c "import release_seo.services.delivery as s; print(s.__doc__)"
+    environment:
+      SERVICE: delivery

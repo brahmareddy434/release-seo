@@ -1,0 +1,9 @@
+[project]
+name = "release-seo"
+version = "0.1.0"
+description = "Release SEO platform services: verified publishing, release checks, and qualified-enquiry reporting."
+requires-python = ">=3.10"
+readme = "README.md"
+
+[tool.setuptools.packages.find]
+include = ["release_seo*"]
