@@ -71,39 +71,150 @@ class ScanTests(unittest.TestCase):
 
 
     def test_local_http(self):
-        import http.client
-        import threading
+        import portal,threading,http.client,json
         with tempfile.TemporaryDirectory() as d,patch.object(seo,"DATA",seo.Path(d)):
-            server=seo.ThreadingHTTPServer(("127.0.0.1",0),seo.App)
+            portal.init()
+            portal.THROTTLE.clear()
+            server=portal.ThreadingHTTPServer(("127.0.0.1",0),portal.Handler)
             server.host=f"127.0.0.1:{server.server_port}"
             thread=threading.Thread(target=server.serve_forever,daemon=True)
             thread.start()
+            jar={}
+            def req(user,path,data=None,status=200,extra=None):
+                h={"Origin":"http://"+server.host,"X-Workspace":"1","Content-Type":"application/json","Cookie":jar.get(user,"")}
+                h.update(extra or {})
+                c=http.client.HTTPConnection(server.host,timeout=6)
+                try:
+                    c.request("GET" if data is None else "POST",path,None if data is None else json.dumps(data),h)
+                    r=c.getresponse()
+                    text=r.read()
+                    if r.getheader("Set-Cookie"):
+                        self.assertIn("HttpOnly",r.getheader("Set-Cookie"))
+                        jar[user]=r.getheader("Set-Cookie").split(";")[0]
+                    self.assertEqual(r.status,status,(path,text[:120]))
+                    return text if path=="/" else json.loads(text)
+                finally:
+                    c.close()
+            def signup(user,invite=""):
+                req(user,"/register",dict(email=user+"@example.test",password="DemoPassword-for-tests",company=user+" Labs",invite=invite))
             try:
-                def call(method,path,payload=None,headers=None):
-                    conn=http.client.HTTPConnection(server.host,timeout=3)
-                    try:
-                        conn.request(method,path,payload,headers or {})
-                        res=conn.getresponse()
-                        return res.status,res.read()
-                    finally:
-                        conn.close()
-                code,html=call("GET","/")
-                self.assertEqual(code,200)
-                self.assertIn(seo.TOKEN.encode(),html)
-                self.assertNotIn(b"__NONCE__",html)
-                self.assertEqual(call("POST","/scan","{}")[0],403)
-                headers={"Origin":"http://"+server.host,"X-SEO":seo.TOKEN}
-                code,raw=call("POST","/scan",'{"demo":true}',headers)
-                self.assertEqual(code,200)
-                path="/report/"+str(seo.json.loads(raw)["id"])
-                self.assertEqual(seo.json.loads(call("GET",path)[1])["reviewed"],3)
-                self.assertEqual(len(seo.json.loads(call("GET","/history")[1])["runs"]),1)
-                self.assertEqual(call("GET","/.env")[0],404)
-                self.assertEqual(call("GET","/history",headers={"Host":"other.example"})[0],403)
+                self.assertNotIn(b"__NONCE__",req("a","/"))
+                req("a","/.env",status=404)
+                req("a","/workspace",status=401)
+                req("a","/workspace",status=403,extra={"Host":"other.example"})
+                req("a","/scan",{},403,{"Origin":"http://other.example"})
+                signup("a")
+                signup("b")
+                one=req("a","/workspace")
+                two=req("b","/workspace")
+                self.assertNotEqual(one["id"],two["id"])
+                req("a","/settings",dict(one["prefs"],company="Acme",topic="Camping gear",brand="Outdoor",market="India"))
+                self.assertEqual(req("b","/workspace")["prefs"]["market"],"Global")
+                self.assertEqual(req("a","/workspace")["prefs"]["market"],"India")
+                req("a","/scan",dict(authorized=True,url="https://sample.test/"),400)
+                proof=req("a","/proof",dict(url="https://sample.test/"))
+                self.assertNotEqual(proof,req("b","/proof",dict(url="https://sample.test/")))
+                with patch.object(seo,"fetch",return_value=(200,"text/plain","",proof["content"])),patch.object(seo,"execute",return_value=9):
+                    req("a","/scan",dict(authorized=True,url="https://sample.test/"))
+                result=req("a","/scan",dict(demo=True))
+                path="/report/"+str(result["id"])
+                self.assertEqual(req("a",path)["reviewed"],3)
+                req("b",path,status=404)
+                self.assertEqual(req("b","/workspace")["runs"],[])
+                code=req("a","/invite",dict(role="viewer"))["invite"]
+                signup("v",code)
+                req("v","/scan",dict(demo=True),403)
+                req("v","/invite",dict(role="owner"),403)
+                req("v","/settings",{},403)
+                req("v",path)
+                req("x","/register",dict(email="x@example.test",password="DemoPassword-for-tests",invite=code),400)
+                req("a","/remove",dict(email="v@example.test"))
+                req("v",path,status=401)
+                old=jar["a"]
+                req("a","/logout",{})
+                jar["a"]=old
+                req("a",path,status=401)
+                req("a","/login",dict(email="a@example.test",password="DemoPassword-for-tests"))
+                self.assertEqual(len(req("a","/workspace")["runs"]),1)
             finally:
                 server.shutdown()
                 server.server_close()
                 thread.join()
+
+    def test_tenant_credentials_and_budgets(self):
+        import portal
+        with tempfile.TemporaryDirectory() as d,patch.object(seo,"DATA",seo.Path(d)),patch.dict(seo.os.environ,{"GSC_ACCESS_TOKEN":"test","OPENAI_API_KEY":"test"}):
+            for user in ("one","two"):
+                tenant=dict(id=user,linked=(user=="one"),prefs='{"budget":1}')
+                with portal.scoped(tenant):
+                    self.assertEqual(seo.setting("OPENAI_API_KEY"),"test" if user=="one" else None)
+                    self.assertEqual(seo.setting("GSC_ACCESS_TOKEN"),"test" if user=="one" else None)
+                    seo.reserve("OpenAI")
+                    with self.assertRaises(ValueError):
+                        seo.reserve("OpenAI")
+                    with seo.db() as c:
+                        self.assertEqual(c.execute("SELECT count(*) FROM calls").fetchone()[0],1)
+
+    def test_private_and_custom_exclusions(self):
+        import portal
+        with portal.scoped(dict(id="test",linked=False,prefs='{"exclude":["/partners"]}')):
+            for path in ("/app/overview","/wiki/home","/partners","/partners/about","/private"):
+                with self.assertRaises(ValueError):
+                    seo.clean("https://example.test"+path)
+
+    def test_ai_actions_need_matching_evidence(self):
+        p=self.report["pages"][0]
+        action=dict(url=p["url"],issue=p["issues"][0],fix="Check reference",measure="Recrawl")
+        response=seo.json.dumps(dict(actions=[action,dict(action,url="https://unseen.test/"),dict(action,issue="invented")]))
+        seo.advise(self.report,dict(context={}),lambda *args:(response,[]))
+        self.assertEqual(self.report["actions"],[action])
+
+    def test_ask_and_review_scope(self):
+        import portal
+        tenant=dict(id="workspace",linked=False,email="owner@example.test",role="owner",
+                    prefs='{"insights":true}')
+        with tempfile.TemporaryDirectory() as tmp,patch.object(seo,"DATA",seo.Path(tmp)):
+            portal.init()
+            with portal.scoped(tenant) as ctx:
+                self.report["config"]={"demo":False}
+                with seo.db() as c:
+                    c.execute("INSERT INTO runs(site,at,report) VALUES (?,?,?)",("sample",seo.stamp(),seo.json.dumps(self.report)))
+                request=dict(id=1,question="How do I improve my page?")
+                def ask():
+                    return portal.operation(tenant,ctx,"/ask",request)
+                with patch.object(seo,"model",return_value=('{"answer":"Check title","sources":["https://wrong.test/"]}',[])):
+                    with self.assertRaises(portal.Reject):
+                        ask()
+                with patch.object(seo,"model",return_value=('{"answer":"Check title","sources":["https://example.test/"]}',[])):
+                    self.assertEqual(ask()["answer"],"Check title")
+                edit=dict(id=1,url="https://example.test/",state="Approved")
+                portal.operation(tenant,ctx,"/review",edit)
+                result=portal.operation(tenant,ctx,"/report/1",{})
+                self.assertEqual(result["decisions"][edit["url"]],"Approved")
+                with self.assertRaises(portal.Reject):
+                    portal.operation(dict(tenant,role="editor"),ctx,"/review",edit)
+                with self.assertRaises(portal.Reject):
+                    portal.operation(dict(tenant,role="viewer"),ctx,"/ask",request)
+
+    def test_job_rechecks_proof_and_settings(self):
+        import portal
+        tenant=dict(id="third",linked=False,email="scheduler",role="owner",
+                    prefs='{"brand":"Pilot","topic":"Outdoor gear","google":true}')
+        with tempfile.TemporaryDirectory() as tmp,patch.object(seo,"DATA",seo.Path(tmp)):
+            portal.init()
+            with portal.scoped(tenant) as ctx:
+                url="https://sample.test/"
+                proof=portal.site_proof(tenant,url,True)
+                request=dict(url=url,authorized=True)
+                with patch.object(seo,"fetch",return_value=(200,"text/plain","","wrong")),patch.object(seo,"execute") as execute:
+                    with self.assertRaises(portal.Reject):
+                        portal.run(tenant,ctx,request,True)
+                    execute.assert_not_called()
+                with patch.object(seo,"fetch",return_value=(200,"text/plain","",proof["content"])),patch.object(seo,"execute",return_value=2):
+                    with self.assertRaisesRegex(portal.Reject,"property mismatch"):
+                        portal.run(tenant,ctx,request,True)
+                    ctx["keys"]["GSC_SITE"]=url
+                    self.assertEqual(portal.run(tenant,ctx,request,True),{"id":2})
 
     def test_cap(self):
         with tempfile.TemporaryDirectory() as d,patch.object(seo,"DATA",seo.Path(d)):
