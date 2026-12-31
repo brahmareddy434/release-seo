@@ -276,6 +276,9 @@ def audit(cfg, get=fetch):
                 return path
         except ValueError:
             pass
+    def reject_constant(value):
+        raise ValueError("Invalid JSON constant")
+
     def read(url):
         if get is fetch:
             time.sleep(0.6)
@@ -307,6 +310,16 @@ def audit(cfg, get=fetch):
             continue
         code,mime,hdr,html=read(url)
         row["state"]=str(code) if code else "Fetch failed"
+        media=mime.partition(";")[0].strip().lower()
+        if code==200 and (media=="application/json" or media.endswith("+json")):
+            # Classify a linked API resource without retaining or sending its body.
+            row.update(kind="JSON resource",state="200 · JSON outside HTML review")
+            try:
+                json.loads(html,parse_constant=reject_constant)
+            except (ValueError,RecursionError):
+                row.update(state="200 · JSON could not be parsed")
+                row["issues"].append("Check JSON syntax and response size")
+            continue
         if code!=200 or "html" not in mime.lower():
             row["issues"].append("Review HTTP status or content type")
             if code in (429,503):
