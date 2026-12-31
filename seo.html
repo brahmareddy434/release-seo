@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Release SEO · Search lab</title>
+<title>Release SEO · Workspace</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f6f9;color:#172d43;font:15px/1.5 system-ui,sans-serif}
 header{background:#102941;color:white}header div,main{max-width:1230px;margin:auto;padding:22px 4%}header div,.line,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}header b{font-size:21px}header span{color:#a5efe4;font-size:13px}
@@ -8,42 +8,115 @@ input,select,button{font:inherit;border:1px solid #b9cad6;border-radius:7px;back
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));gap:14px}.grid article{margin:0}strong{display:block;font-size:28px;letter-spacing:-.7px}label{font-weight:550;display:block;margin:6px 0}.opts{display:flex;flex-wrap:wrap;gap:13px}nav{justify-content:start;margin:18px 0 12px}nav button{border-color:transparent}#msg{margin:10px 0;border-left:4px solid #098373;padding:8px 14px;background:#e3f6f1}#msg.bad{background:#ffeddf;border-color:#c05616}
 .scroll{overflow:auto}table{width:100%;text-align:left;border-collapse:collapse}td,th{padding:11px;border-bottom:1px solid #e2e9ef;vertical-align:top}th{font-size:13px;color:#496377;background:#f5f8fa}td:first-child{min-width:154px}td{overflow-wrap:anywhere;min-width:85px}summary{color:#11665f}details p{margin-top:10px}.tag{font-size:12px;font-weight:700;color:#08655e;text-transform:uppercase;letter-spacing:1.3px}#history{max-width:100%;width:450px}#title{overflow-wrap:anywhere}li{margin-bottom:5px}output{display:block}button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid #3486e5;outline-offset:3px}
 @media(max-width:600px){.grid{grid-template-columns:1fr 1fr;gap:8px}form .grid{grid-template-columns:1fr}section,article,details{padding:13px}nav{gap:4px}nav button{padding:7px 8px;font-size:14px}strong{font-size:23px}}
+[hidden]{display:none!important}body{background:#f5f7fb;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#142940}
+.shell{min-height:100vh;display:grid;grid-template-columns:238px minmax(0,1fr)}
+aside{background:#10263d;color:white;padding:26px 16px;overflow-wrap:anywhere}
+aside .logo,.logo{display:flex;gap:10px;align-items:center;letter-spacing:-.7px;font-size:21px;font-weight:700}
+.logo:before{content:"";width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#5eead4 38%,#0b9f95 38% 65%,#3dc9b6 65%)}
+aside small{color:#b8cbde}aside nav{display:grid;grid-template-columns:1fr;gap:4px}aside button{background:transparent;color:#dbe8f4;text-align:left;font-size:14px;width:100%;border:0}
+aside button:hover{background:#264661}aside button[aria-pressed=true]{background:#12625f;color:white;box-shadow:inset 3px 0 #50d9c4}
+aside .org{padding:16px 10px;margin:25px 0;background:#193650;border-radius:10px;font-weight:600}
+aside .tag{color:#91c9c9;margin:16px 10px 5px}
+main{width:100%;padding:26px 4%;min-width:0}h1{font-size:30px}h2{font-weight:650}section,article,details{box-shadow:0 2px 4px #18283204}
+article{border-top:3px solid #1f988a}article strong{font-variant-numeric:tabular-nums}
+#auth{display:grid;grid-template-columns:1fr 1fr;align-items:stretch;max-width:940px;margin:8vh auto;border-radius:22px;overflow:hidden;background:white;box-shadow:0 15px 65px #132c471c}
+#intro{padding:48px;background:radial-gradient(ellipse at bottom right,#075c63,transparent 75%),#10263d;color:white}
+#intro h1{margin:70px 0 22px;font-size:38px;line-height:1.1}#intro p{color:#c9e4e8}#signin{padding:42px}
+#signin button{width:100%;margin-top:12px}#signin label{margin:16px 0}
+#loginError{color:#9a3412;margin-top:10px}#top{padding:0 0 16px;border-bottom:1px solid #d9e2ea;margin-bottom:20px}
+#history{width:360px;margin:0}#identity{overflow-wrap:anywhere}#mobile{display:none}
+#msg:empty{display:none}#auth p,#msg{overflow-wrap:anywhere}
+input,button,select,textarea{font-family:inherit}textarea{width:100%;border-radius:7px;border:1px solid #bbc9d6;padding:10px;font-size:15px}code{overflow-wrap:anywhere}
+.primary:hover{background:#075d55}.meter{height:8px;accent-color:#08766b;width:100%}
+#auth .tag{color:#08766b}
+@media(max-width:920px){.shell{display:block}aside{padding:14px}aside .org{margin:10px 0}#mobile{display:block;width:auto;border:1px solid #698196}aside nav{grid-template-columns:1fr 1fr}aside nav .tag{grid-column:1/-1}#panel:not(.open){display:none}#auth{margin:18px;grid-template-columns:1fr}#intro,#signin{padding:22px}#intro h1{margin:15px 0;font-size:24px}#intro p{display:none}#top h1{font-size:24px}#history{width:100%}main{padding:16px}#top{gap:8px}}
 </style></head><body>
-<header><div><b>Release SEO</b><span>Search lab &nbsp; / &nbsp; Local workspace</span></div></header>
-<main>
-<div class="line"><div><div class="tag">Google + AI search</div><h1>Search visibility</h1></div><button id="demo">Explore sample site</button></div>
-<details id="setup" open><summary>Scan a public site</summary>
-<form id="form">
-<div class="grid"><label>Starting URL<input id="url" required type="url" placeholder="https://example.com/"></label>
-<label>Brand<input id="brand" required placeholder="Your brand"></label>
-<label>Topic without brand<input id="topic" required placeholder="Family camping tents in India"></label>
-<label>Page limit (1–50)<input type="number" id="limit" value="15" min="1" max="50" required></label></div>
-<label><input type="checkbox" required id="authorized"> I have permission to scan this site.</label>
-<label><input type="checkbox" id="google"> Include read-only Google Search Console metrics for the configured property</label>
-<label><input type="checkbox" id="schedule"> Repeat daily while this server is running, including selected AI calls</label>
-<details><summary>Optional paid AI services</summary><p id="providers"></p><p>These actions send public page metadata or the topic to the selected APIs. A run can use one OpenAI draft call and two questions per selected search provider. Local limit of 12 attempted calls per UTC day. Provider tool fees may apply.</p>
-<label><input id="draft" type="checkbox"> OpenAI metadata drafts</label>
-<div class="opts"><label><input type="checkbox" name="engine" value="OpenAI"> OpenAI search</label><label><input type="checkbox" name="engine" value="Claude"> Claude search</label><label><input type="checkbox" name="engine" value="Grok"> Grok search</label></div></details>
-<button class="primary" type="submit">Run assessment</button></form></details>
-<div id="jobs"></div>
-<div id="msg" role="status">Choose a site or explore the offline sample.</div>
-<div class="line"><select id="history" aria-label="Report history"></select><button id="export" disabled>Export JSON</button></div>
-<div id="report" hidden><section><div class="tag" id="source"></div><h2 id="title"></h2><div id="cards" class="grid"></div></section>
-<nav aria-label="Report views" id="nav"></nav><div id="view"></div></div>
+<div id="auth">
+<div id="intro"><div class="logo">Release SEO</div><h1>See how search engines and AI find your site.</h1><p>Check public pages, prioritize fixes and compare changes over time in a private workspace.</p></div>
+<form id="signin"><div class="tag">Workspace access</div><h2 id="authTitle">Sign in</h2>
+<label id="companyLabel" hidden>Organization<input id="company" maxlength="80" placeholder="Company or team"></label>
+<label>Email<input type="email" required id="email" autocomplete="username"></label>
+<label>Password<input type="password" required id="password" autocomplete="current-password" minlength="12" maxlength="256" placeholder="At least 12 characters"></label>
+<label hidden id="invLabel">Invitation code · optional<input id="invite" autocomplete="off" placeholder="Leave blank for a new workspace"></label>
+<div id="loginError" role="alert"></div><button class="primary" id="sign">Sign in</button>
+<button type="button" id="toggle">Create account or join a team</button></form></div>
+<div id="shell" class="shell" hidden><aside><div class="line"><div class="logo">Release SEO</div><button id="mobile" aria-controls="panel" aria-expanded="false">Menu</button></div>
+<div id="panel"><div class="org"><div id="org"></div><small id="role"></small></div><nav id="nav" aria-label="Workspace"></nav>
+<small id="identity"></small><button id="logout">Sign out</button></div></aside>
+<main><div class="line" id="top"><h1 id="heading" tabindex="-1">Overview</h1><button id="start" class="primary">New scan</button></div>
+<div id="msg" role="status"></div>
+<div class="line" id="selector"><select id="history" aria-label="Report history"></select><button id="export" disabled>Export JSON</button></div>
+<div id="report" hidden><section><div class="tag" id="source"></div><h2 id="title"></h2><div id="cards" class="grid"></div></section></div>
+<div id="empty" hidden><section><h2>Start with a sample or verify your site</h2><p>Try a fictional shop without connecting a provider. To scan your own domain, save your audience and search topic in Settings first.</p><button id="demo">Explore sample site</button></section></div>
+<div id="scan" hidden>
+<section><h2>1. Confirm the scope</h2><p id="scope"></p><button id="editPrefs">Edit settings</button></section>
+<section><h2>2. Verify ownership</h2><label>Public HTTPS starting URL<input id="url" type="url" placeholder="https://example.com/"></label>
+<p>Use the public site, excluding employee portals, accounts and private content. Queries and redirects are skipped.</p>
+<button id="proof">Generate verification instructions</button><div id="instructions" hidden><p>Serve this plain text at the exact location below. Keep the file in place for scheduled checks.</p><b id="location"></b><label>File content<input id="challenge" readonly></label><button id="downloadProof">Download release-seo.txt</button></div></section>
+<section><h2>3. Verify and run</h2><form id="form">
+<label><input id="authorized" type="checkbox" required> I’m authorized to scan this public site and use the selected providers.</label>
+<label><input type="checkbox" id="schedule"> Repeat every 24 hours while the server is running</label>
+<button class="primary">Verify and scan</button></form></section></div>
+<form id="settings" hidden><section><h2>Workspace profile</h2><div class="grid" id="profile"></div>
+<label>Extra path prefixes to skip, one per line<textarea id="exclude" rows="3" placeholder="/partners"></textarea></label>
+<small>Account, login, cart, checkout, admin, app, wiki and other private routes are automatically excluded.</small></section>
+<section><h2>AI automation</h2><p>Paid calls are optional. Saving these options authorizes them for subsequent scans. Metadata and findings may be sent to OpenAI. Visibility questions contain your topic and target market.</p>
+<div id="models"></div><label><input type="checkbox" id="insights"> Prioritize findings and suggest fixes with OpenAI</label>
+<label><input type="checkbox" id="draft"> Write OpenAI metadata and answer drafts</label>
+<p>Each selected search API receives two questions per scan. These samples cannot predict every consumer answer.</p>
+<div id="providers" class="opts"></div><p id="usage"></p></section>
+<section><h2>Google Search Console</h2><p id="gsc"></p><label><input id="google" type="checkbox"> Include Google search performance</label></section>
+<section><h2>Private connection settings</h2><p id="keypath"></p><p>Only the server operator can configure provider secrets. Credentials are never displayed here. Saving settings pauses all daily jobs so the owner can confirm changes before rescheduling.</p><button class="primary">Save settings</button></section></form>
+<div id="view"></div>
+<div id="notes">
 <details><summary>How scoring works</summary>
 <p>Local checklist v1, not a Google rank or probability of citation. Title 15, description 10, self-canonical 15, heading 10, language 10, viewport 5, image alt attributes 5, JSON-LD syntax 10, internal links 10, snippet controls 10. An otherwise perfect page loses 5 points for duplicate titles or confirmed broken links. Intentional canonical or snippet restrictions may be correct. Review before changing.</p>
-<p>Site score is the rounded mean across reviewed pages. Incomplete discovered coverage caps it at 99. Missing evidence is unavailable. Coverage is relative to discovered public URLs, not your entire application. No login, JavaScript rendering, redirect following, query URLs or private network access. Robots indicators reflect stored rules only. They do not prove indexing or that a bot visited.</p></details></main>
+<p>Site score is the rounded mean across reviewed pages. Incomplete discovered coverage caps it at 99. Missing evidence is unavailable. Coverage is relative to discovered public URLs, not your entire application. No login, JavaScript rendering, redirect following, query URLs or private network access. Robots indicators reflect stored rules only. They do not prove indexing or that a bot visited.</p></details></div></main></div>
 <script nonce="__NONCE__">
 const $=id=>document.getElementById(id), element=(tag,str,parent)=>{const e=document.createElement(tag);if(str!=null)e.textContent=str;if(parent)parent.append(e);return e}
 let data,selected='Overview'
 function notice(s,err=false){$('msg').textContent=s;$('msg').className=err?'bad':''}
-async function api(path,payload){const r=await fetch(path,payload?{method:'POST',headers:{'X-SEO':'__NONCE__','Content-Type':'application/json'},body:JSON.stringify(payload)}:{});const v=await r.json();if(!r.ok)throw Error(v.error||'Request failed');return v}
+async function api(path,payload){const r=await fetch(path,payload?{method:'POST',headers:{'X-Workspace':'1','Content-Type':'application/json'},body:JSON.stringify(payload)}:{});if(r.status===401&&ws&&path!=='/login'){location.reload();throw Error("Session expired")}const v=await r.json();if(!r.ok)throw Error(v.error||'Request failed');return v}
 function table(parent,cols,rows){const wrap=element('div',null,parent);wrap.className='scroll';wrap.tabIndex=0;const t=element('table',null,wrap),h=element('tr',null,element('thead',null,t));cols.forEach(c=>element('th',c,h));const b=element('tbody',null,t);rows.forEach(row=>{let tr=element('tr',null,b);row.forEach(v=>element('td',v??'—',tr))})}
 function block(name){const el=element('section',null,$('view'));element('h2',name,el);return el}
 function view(){
  const d=data;$('view').replaceChildren();$('nav').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===selected)))
  const pages=d.pages,ok=pages.filter(p=>p.eligible)
+ if(selected==='Ask AI'){
+ const s=block('Ask about this report')
+ element('p','Owners can send a question and up to 15 eligible page summaries to OpenAI. Each question uses one API attempt. Do not include secrets or personal information.',s)
+ if(!owner()||d.config.demo||!ws.prefs.insights||!ws.models.OpenAI){
+ element('p',d.config.demo?'The sample is offline. Run a verified public scan to ask a question.':'Requires the workspace owner, configured OpenAI and AI insights in Settings.',s)
+ }else{
+ const input=element('textarea',null,s);input.setAttribute('aria-label','SEO question');input.maxLength=600;input.rows=3
+ input.value='Which three fixes should we prioritize and how should we check the results?'
+ const id=$('history').value
+ const output=element('div',null,s);output.setAttribute('aria-live','polite')
+ action(s,'Ask OpenAI',async()=>{
+ output.replaceChildren();element('p','Reviewing scan evidence…',output)
+ try{const result=await api('/ask',{id,question:input.value});output.replaceChildren()
+ element('p',result.answer,output);element('h3','Evidence',output);for(const u of result.sources)element('p',u,output)
+ }catch(e){output.replaceChildren();element('p',e.message,output)}})
+ }
+ }
+ if(selected==='Action plan'){
+ const e=block('Prioritized fixes')
+ const issues=pages.flatMap(p=>p.issues.map(i=>({p,i}))).sort((a,b)=>Number(b.p.priority==='High')-Number(a.p.priority==='High'))
+ if(!issues.length)element('p','No findings in this scan. Review coverage.',e)
+ for(const {p,i} of issues){
+ const x=element('article',null,e),a=(d.actions||[]).find(z=>z.url===p.url&&z.issue===i)
+ element('small',(p.priority||'Review')+' · '+(a?'AI suggestion':'Rule guidance'),x)
+ element('h3',i,x);element('p',p.url,x)
+ element('p',a?a.fix:(p.plan||'Check the page response and access policy before making changes.'),x)
+ element('p','Verify: '+(a?a.measure:'Rescan and compare the same URL after the change.'),x)
+ }
+ }
  if(selected==='Overview'){
+ const c=block('Discovery coverage')
+ const bar=element('progress',null,c);bar.className='meter';bar.max=Math.max(1,d.known);bar.value=d.reviewed;bar.setAttribute('aria-label','Reviewed pages')
+ element('p',d.reviewed+' reviewed · '+(d.known-d.reviewed)+' unknown or excluded · '+d.pages.filter(p=>p.priority==='High').length+' priority pages',c)
+ action(c,'Review action plan',()=>select('Action plan'))
+ 
  const e=block('Coverage and change')
  element('p',d.complete?'All discovered URLs were reviewed.':'Coverage incomplete. Check skipped URLs and crawl limits before relying on the score.',e)
  element('p','Prior comparable score: '+(d.previous??'Unavailable')+' · URLs not re-observed: '+(d.unobserved?.length??'—')+' · Sitemap entries read: '+d.sitemap,e)
@@ -88,33 +161,144 @@ function view(){
  const e=block('Editorial review');element('p','No automatic publishing. Verify facts, policy and relevance before applying changes.',e)
  if(!ok.length)element('p','No reviewed pages.',e)
  for(const p of ok){let det=element('details',null,e);element('summary',p.url,det);element('p',p.plan,det);const x=d.drafts.find(i=>i.url===p.url)
- element('p','Current: '+p.title+' · '+p.description,det);if(x){element('h3','AI draft',det);element('p',x.title,det);element('p',x.description,det);element('p',x.answer,det)}else element('p','Rule guidance only. No AI draft stored.',det)}
+ element('p','Current: '+p.title+' · '+p.description,det);if(x){element('h3','AI draft',det);element('p',x.title,det);element('p',x.description,det);element('p',x.answer,det)}else element('p','Rule guidance only. No AI draft stored.',det)
+ const state=element('p','Review: '+(d.decisions[p.url]||'Pending'),det)
+ if(owner())for(const value of ['Approved','Rejected','Pending'])action(det,value,async()=>{
+ const id=$('history').value;await api('/review',{id,url:p.url,state:value});d.decisions[p.url]=value;state.textContent='Review: '+value})
+ }
  }
 }
+let ws,registering=false
+const reports=['Overview','Pages','Action plan','Google search','Bot access','AI visibility','Drafts','Ask AI']
+const owner=()=>ws.role==='owner'
+const sections=['New scan','Schedules','Team','Audit','Settings']
+const profile={company:'Organization',brand:'Brand',topic:'Topic without brand',market:'Target market',language:'Content language',audience:'Audience',goal:'Conversion goal',timezone:'Time zone (IANA)',limit:'Page limit (1–50)',budget:'Daily API attempts (0–100)'}
+for(const [id,label] of Object.entries(profile)){
+ const l=element('label',label,$('profile')),i=element('input',null,l);i.id='pref_'+id
+ if(['limit','budget'].includes(id)){i.type='number';i.min=id==='limit'?1:0;i.max=id==='limit'?50:100;i.required=true}
+}
+function localTime(s){try{return new Date(s).toLocaleString(undefined,{timeZone:ws.prefs.timezone})}catch{return s}}
+function statusError(e){notice(e.message,true);$('msg').scrollIntoView({block:'nearest'})}
+function action(parent,label,fn){
+ const b=element('button',label,parent);b.type='button';b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){statusError(e)}finally{b.disabled=false}};return b
+}
+function drawer(open){$('panel').classList.toggle('open',open);$('mobile').setAttribute('aria-expanded',String(open));$('mobile').textContent=open?'Close':'Menu'}
+$('mobile').onclick=()=>drawer(!$('panel').classList.contains('open'))
+document.onkeydown=e=>{if(e.key==='Escape'&&$('panel').classList.contains('open')){drawer(false);$('mobile').focus()}}
+$('toggle').onclick=()=>{
+ registering=!registering
+ $('companyLabel').hidden=$('invLabel').hidden=!registering
+ $('password').autocomplete=registering?'new-password':'current-password'
+ $('authTitle').textContent=$('sign').textContent=registering?'Create account':'Sign in'
+ $('toggle').textContent=registering?'Already registered? Sign in':'Create account or join a team'
+ $('loginError').textContent=''
+}
+$('signin').onsubmit=async e=>{
+ e.preventDefault();$('sign').disabled=true
+ try{
+ await api(registering?'/register':'/login',{email:$('email').value,password:$('password').value,company:$('company').value,invite:$('invite').value})
+ $('signin').reset();await refresh()
+ }catch(err){$('loginError').textContent=err.message}finally{$('sign').disabled=false}
+}
+$('logout').onclick=async()=>{try{await api('/logout',{});location.reload()}catch(e){statusError(e)}}
+function nav(){
+ $('nav').replaceChildren()
+ for(const [title,items] of [['Workspace',reports.slice(0,3)],['Search channels',reports.slice(3)],['Manage',sections]]){
+ element('div',title,$('nav')).className='tag'
+ for(const name of items){if((name==='New scan'&&ws.role==='viewer')||(name==='Settings'&&!owner()))continue
+ action($('nav'),name,()=>select(name))}
+ }
+}
+async function select(name){
+ if(['Audit','Schedules','Settings','Team'].includes(name)){
+   ws=await api('/workspace')
+ }
+ selected=name;drawer(false);$('heading').textContent=name;$('heading').focus();$('view').replaceChildren()
+ const reporting=reports.includes(name)
+ $('selector').hidden=!reporting||!data;$('report').hidden=!reporting||!data;$('notes').hidden=!reporting||!data
+ $('empty').hidden=!reporting||!!data;$('settings').hidden=name!=='Settings';$('scan').hidden=name!=='New scan'
+ $('nav').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===name)))
+ $('start').hidden=ws.role==='viewer'||name==='New scan'
+ $('demo').disabled=ws.role==='viewer'
+ notice(reporting&&data?data.warnings.join(' '):'',!!(reporting&&data&&data.warnings.length))
+ if(reporting&&data)view()
+ if(name==='New scan'){
+ const p=ws.prefs
+ $('scope').textContent=[p.brand||'Set a brand',p.topic||'Set a topic',p.market,p.language,p.limit+' pages',p.draft?'AI drafts':'',p.insights?'AI actions':'',...p.providers,p.google?'Google search':''].filter(Boolean).join(' · ')
+ $('editPrefs').hidden=!owner();$('schedule').disabled=!owner()
+ }
+ if(name==='Schedules'){
+ const s=block('Daily site checks');element('p','Jobs run while this server is online. Review failures in Audit.',s)
+ if(!ws.jobs.length)element('p','No current schedules. Select daily scans on New scan.',s)
+ for(const [site,due] of ws.jobs){let section=element('article',null,s);element('h3',site,section);element('p','Next run · '+localTime(due*1000),section)
+ if(owner())action(section,'Stop schedule',async()=>{await api('/pause',{site});await refresh($('history').value)})}
+ }
+ if(name==='Team'){
+ let s=block('Members')
+ for(let [email,role] of ws.people){let r=element('div',null,s);r.className='line';element('p',email+' · '+role,r)
+ if(owner()&&role!=='owner')action(r,'Remove',async()=>{if(confirm('Revoke access for '+email+'?')){await api('/remove',{email});await refresh($('history').value)}})}
+ if(owner()){const s=block('Invite a teammate');element('p','Codes expire after 24 hours and work once. Share privately. Editors can run unconnected scans. Viewers can read reports.',s)
+ const code=element('input',null,s);code.readOnly=true;code.setAttribute('aria-label','Invitation code')
+ for(const role of ['viewer','editor'])action(s,'Invite '+role,async()=>{code.value=(await api('/invite',{role})).invite;code.select()})}
+ }
+ if(name==='Audit'){const s=block('Recent workspace events');table(s,['Time','Actor','Activity'],ws.events.map(r=>[localTime(r[0]),r[1],r[2]]))}
+ if(name==='Settings'){
+ for(let k in profile)$('pref_'+k).value=k==='company'?ws.name:ws.prefs[k]
+ $('exclude').value=ws.prefs.exclude.join('\n')
+ for(let k of ['draft','insights','google'])$(k).checked=ws.prefs[k]
+ $('providers').replaceChildren();$('models').replaceChildren()
+ for(const [name,model] of Object.entries(ws.models)){
+ element('p',name+' · '+(model?'Configured: '+model+' (untested)':'Key or model missing'),$('models'))
+ let l=element('label',null,$('providers')),i=element('input',null,l);i.type='checkbox';i.value=name;i.checked=ws.prefs.providers.includes(name);l.append(' '+name+' search')}
+ $('usage').textContent=ws.usage+' of '+ws.prefs.budget+' attempts used today (UTC). Tool costs may vary.'
+ $('gsc').textContent=ws.google?'Configured property: '+ws.google:'Property or credentials missing. Use the exact public origin with trailing slash or sc-domain:hostname.'
+ $('keypath').textContent=ws.linked?'This workspace uses the operator-linked root .env.':'Workspace configuration: ~/.release-seo/tenants/'+ws.id+'/.env'
+ }
+}
+$('settings').onsubmit=async e=>{
+ e.preventDefault()
+ try{
+ const d=Object.fromEntries(Object.keys(profile).map(k=>[k,$('pref_'+k).value]))
+ try{new Intl.DateTimeFormat(undefined,{timeZone:d.timezone})}catch{throw Error('Enter a time zone such as Asia/Kolkata or UTC.')}
+ if(ws.jobs.length&&!confirm('Saving settings pauses all scheduled checks. Continue?'))return
+ d.exclude=$('exclude').value.split('\n').map(s=>s.trim()).filter(Boolean)
+ for(let k of ['draft','insights','google'])d[k]=$(k).checked
+ d.providers=[...$('providers').querySelectorAll('input:checked')].map(x=>x.value)
+ await api('/settings',d);await refresh($('history').value);notice('Settings saved. Choose New scan to use this configuration.')
+ }catch(e){statusError(e)}
+}
+$('proof').onclick=async()=>{try{
+ const r=await api('/proof',{url:$('url').value});$('location').textContent=r.location;$('challenge').value=r.content;$('instructions').hidden=false
+ }catch(e){statusError(e)}}
+$('url').oninput=()=>{$('instructions').hidden=true}
+function download(v,name,type){const a=element('a');a.href=URL.createObjectURL(new Blob([v],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+$('downloadProof').onclick=()=>download($('challenge').value,'release-seo.txt','text/plain')
+$('export').onclick=()=>download(JSON.stringify(data,null,2),'seo-report-'+$('history').value+'.json','application/json')
+$('start').onclick=()=>select('New scan')
+$('editPrefs').onclick=()=>select('Settings')
 async function load(id){
- if(!id)return
- data=await api('/report/'+id);$('history').value=id;$('report').hidden=false;$('export').disabled=false
- $('title').textContent=data.site;$('source').textContent=(data.config.demo?'Offline sample':'Public scan')+' · '+data.at
+ const r=await api('/report/'+id)
+ data=r;$('history').value=id;$('export').disabled=false
+ $('title').textContent=data.site;$('source').textContent=(data.config.demo?'Offline sample':'Public scan')+' · '+localTime(data.at)
  $('cards').replaceChildren()
  for(const [label,v] of [['Readiness',data.score==null?'—':data.score+'/100'],['Reviewed',data.reviewed+' / '+data.known],['Issues',data.pages.reduce((a,p)=>a+p.issues.length,0)],['AI drafts',data.drafts.length]]){
  const c=element('article',null,$('cards'));element('small',label,c);element('strong',v,c)}
- notice(data.warnings.join(' ')||'Report ready. Open a report view for details.',!!data.warnings.length);view()
+ await select(selected)
 }
 async function refresh(id){
- const h=await api('/history');$('providers').textContent='Key and model present: '+(h.configured.join(', ')||'none')+'. Availability has not been tested.'
- $('history').replaceChildren();for(const [num,site,at] of h.runs){const opt=element('option',site+' · '+at,$('history'));opt.value=num}
- $('jobs').replaceChildren();for(const [site,due] of h.jobs){const s=element('section',null,$('jobs'));element('p','Daily · '+site+' · Next '+new Date(due*1000).toLocaleString(),s);element('button','Stop schedule',s).onclick=async()=>{try{await api('/pause',{site});await refresh($('history').value)}catch(e){notice(e.message,true)}}}
- if(h.runs.length)await load(id||h.runs[0][0]);else element('option','No saved reports',$('history'))
+ ws=await api('/workspace');$('auth').hidden=true;$('shell').hidden=false
+ $('org').textContent=ws.name;$('identity').textContent=ws.email;$('role').textContent=ws.role+' · '+ws.prefs.market
+ nav();$('history').replaceChildren()
+ for(const [n,site,at] of ws.runs){const opt=element('option',site+' · '+localTime(at),$('history'));opt.value=n}
+ if(ws.runs.length)await load(id||ws.runs[0][0]);else{data=null;await select(selected)}
 }
 async function run(payload){
- const b=$('form').querySelector('button');b.disabled=$('demo').disabled=true;notice('Checking pages and selected providers. This may take several minutes.')
- try{const r=await api('/scan',payload);selected='Overview';await refresh(r.id);$('setup').open=false}
- catch(e){notice(e.message,true)}finally{b.disabled=$('demo').disabled=false}
+ const b=$('form').querySelector('button');b.disabled=$('demo').disabled=true;notice('Checking pages and selected providers. This may take several minutes.');$('msg').scrollIntoView()
+ try{const r=await api('/scan',payload);selected='Overview';await refresh(r.id)}
+ catch(e){statusError(e)}finally{b.disabled=false;$('demo').disabled=ws.role==='viewer'}
 }
 $('demo').onclick=()=>run({demo:true})
-$('form').onsubmit=e=>{e.preventDefault();run({url:$('url').value,brand:$('brand').value,topic:$('topic').value,authorized:$('authorized').checked,limit:$('limit').value,google:$('google').checked,schedule:$('schedule').checked,draft:$('draft').checked,providers:[...document.querySelectorAll('[name=engine]:checked')].map(el=>el.value)})}
-$('history').onchange=()=>load($('history').value).catch(e=>notice(e.message,true))
-$('export').onclick=()=>{const a=element('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='seo-report-'+$('history').value+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-for(const n of ['Overview','Pages','Google search','Bot access','AI visibility','Drafts'])element('button',n,$('nav')).onclick=()=>{selected=n;view()}
-refresh().catch(e=>notice(e.message,true))
+$('form').onsubmit=e=>{e.preventDefault();run({url:$('url').value,authorized:$('authorized').checked,schedule:$('schedule').checked})}
+$('history').onchange=()=>load($('history').value).catch(statusError)
+refresh().catch(e=>{if(e.message!=='Please sign in.')$('loginError').textContent=e.message})
 </script></body></html>
