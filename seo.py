@@ -20,12 +20,57 @@ PRIVATE = re.compile(r"/(admin|wp-admin|login|logout|sign-?in|sign-?out|account|
 LIMIT = 1_500_000
 
 
+
+GOOGLE_KEYS = {"GSC_SITE", "GSC_ACCESS_TOKEN", "GSC_REFRESH_TOKEN", "GSC_CLIENT_ID", "GSC_CLIENT_SECRET"}
+
+
+def google_request(host, path, body, headers):
+    conn=http.client.HTTPSConnection(host,timeout=25)
+    try:
+        conn.request("POST",path,body,headers)
+        res=conn.getresponse()
+        if res.status!=200:
+            raise ValueError(f"Google HTTP {res.status}. Verify property, read permissions, token and quota.")
+        return json.loads(res.read(4_000_000))
+    finally:
+        conn.close()
+
+
+def google_metrics(site,request=google_request):
+    from urllib.parse import quote, urlencode
+    prop=os.environ.get("GSC_SITE","")
+    if prop not in (site+"/","sc-domain:"+urlsplit(site).hostname):
+        raise ValueError("GSC_SITE must match this exact origin with trailing slash or sc-domain:hostname")
+    token=os.environ.get("GSC_ACCESS_TOKEN")
+    if not token:
+        if not all(os.getenv(k) for k in ("GSC_CLIENT_ID","GSC_CLIENT_SECRET","GSC_REFRESH_TOKEN")):
+            raise ValueError("Missing Google read-only credentials")
+        body=urlencode(dict(client_id=os.environ["GSC_CLIENT_ID"],client_secret=os.environ["GSC_CLIENT_SECRET"],
+                            refresh_token=os.environ["GSC_REFRESH_TOKEN"],grant_type="refresh_token"))
+        token=request("oauth2.googleapis.com","/token",body,{"Content-Type":"application/x-www-form-urlencoded"})["access_token"]
+    path="/webmasters/v3/sites/"+quote(prop,safe="")+"/searchAnalytics/query"
+    headers={"Authorization":"Bearer "+token,"Content-Type":"application/json"}
+    def query(first,last,dimensions):
+        data=dict(startDate=first.isoformat(),endDate=last.isoformat(),type="web",dataState="final",
+                  dimensions=dimensions,rowLimit=25 if dimensions else 1)
+        return request("www.googleapis.com",path,json.dumps(data),headers).get("rows",[])
+    end=datetime.datetime.now(datetime.timezone.utc).date()-datetime.timedelta(days=4)
+    periods=[]
+    for days in (0,28):
+        last=end-datetime.timedelta(days=days)
+        first=last-datetime.timedelta(days=27)
+        rows=query(first,last,[])
+        periods.append(dict(start=str(first),end=str(last),summary=rows[0] if rows else None))
+    start=end-datetime.timedelta(days=27)
+    return dict(property=prop,periods=periods,pages=query(start,end,["page"]),queries=query(start,end,["query"]))
+
+
 def load_settings():
     path = ROOT / ".env"
     if path.is_file():
         for line in path.read_text(encoding="utf-8-sig").splitlines():
             key, sep, value = line.partition("=")
-            if sep and key.strip() in {p + suffix for _, p in PROVIDERS.values()
+            if sep and key.strip() in GOOGLE_KEYS | {p + suffix for _, p in PROVIDERS.values()
                                        for suffix in ("_API_KEY", "_MODEL")}:
                 os.environ.setdefault(key.strip(), value.strip().strip("\"'"))
 
@@ -441,12 +486,17 @@ def config(d):
         raise ValueError("Use an unbranded topic for visibility sampling")
     return dict(url=url,brand=brand,topic=topic,limit=max(1,min(int(d.get("limit",15)),50)),
                 draft=d.get("draft") is True,providers=list(dict.fromkeys(providers)),
-                schedule=d.get("schedule") is True,demo=False)
+                google=d.get("google") is True,schedule=d.get("schedule") is True,demo=False)
 
 
 def execute(c):
     report=audit(c,demo if c["demo"] else fetch)
     report["config"]=c
+    if c.get("google"):
+        try:
+            report["google"]=google_metrics(report["site"])
+        except Exception as e:
+            report["warnings"].append("Search Console unavailable. "+safe_error(e))
     enrich(report,c)
     with db() as con:
         site=report["site"]
