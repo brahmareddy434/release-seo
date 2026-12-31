@@ -19,6 +19,7 @@ input,select,button{font:inherit;border:1px solid #b9cad6;border-radius:7px;back
 <label>Topic without brand<input id="topic" required placeholder="Family camping tents in India"></label>
 <label>Page limit (1–50)<input type="number" id="limit" value="15" min="1" max="50" required></label></div>
 <label><input type="checkbox" required id="authorized"> I have permission to scan this site.</label>
+<label><input type="checkbox" id="google"> Include read-only Google Search Console metrics for the configured property</label>
 <label><input type="checkbox" id="schedule"> Repeat daily while this server is running, including selected AI calls</label>
 <details><summary>Optional paid AI services</summary><p id="providers"></p><p>These actions send public page metadata or the topic to the selected APIs. A run can use one OpenAI draft call and two questions per selected search provider. Local limit of 12 attempted calls per UTC day. Provider tool fees may apply.</p>
 <label><input id="draft" type="checkbox"> OpenAI metadata drafts</label>
@@ -60,6 +61,18 @@ function view(){
  for(let i of p.new||[])element('li','New: '+i,det)
  }};q.oninput()
  }
+ if(selected==='Google search'){
+ const e=block('Google Search Console')
+ if(!d.google)element('p','No connected data for this report. Set up your property and credentials, select Google Search Console and scan again.',e)
+ else{
+ const g=d.google
+ element('p',g.property+' · Final web results, two 28-day windows. Domain properties may include subdomains. Top rows can be incomplete.',e)
+ const vals=r=>r?[r.clicks,r.impressions,(100*r.ctr).toFixed(2)+'%',r.position.toFixed(2)]:[null,null,null,null]
+ const cols=['Clicks','Impressions','CTR','Position']
+ table(e,['Period',...cols],g.periods.map(p=>[p.start+' to '+p.end,...vals(p.summary)]))
+ for(const name of ['queries','pages']){const b=block('Top '+name+' · current period');if(g[name].length)table(b,[name,...cols],g[name].map(r=>[r.keys[0],...vals(r)]));else element('p','No rows returned.',b)}
+ }
+ }
  if(selected==='Bot access'){
  const e=block('Robots rules by path');element('p','Search user agents only. Grok access is unverified. Training permissions are not changed. Check HTTP and indexing conditions separately.',e)
  if(pages.length){const agents=Object.keys(pages[0].access);table(e,['Path','Page state',...agents],pages.map(p=>[new URL(p.url).pathname,p.state,...agents.map(a=>p.access[a]==null?'Unknown':p.access[a]?'Allow':'Block')]))}
@@ -99,9 +112,9 @@ async function run(payload){
  catch(e){notice(e.message,true)}finally{b.disabled=$('demo').disabled=false}
 }
 $('demo').onclick=()=>run({demo:true})
-$('form').onsubmit=e=>{e.preventDefault();run({url:$('url').value,brand:$('brand').value,topic:$('topic').value,authorized:$('authorized').checked,limit:$('limit').value,schedule:$('schedule').checked,draft:$('draft').checked,providers:[...document.querySelectorAll('[name=engine]:checked')].map(el=>el.value)})}
+$('form').onsubmit=e=>{e.preventDefault();run({url:$('url').value,brand:$('brand').value,topic:$('topic').value,authorized:$('authorized').checked,limit:$('limit').value,google:$('google').checked,schedule:$('schedule').checked,draft:$('draft').checked,providers:[...document.querySelectorAll('[name=engine]:checked')].map(el=>el.value)})}
 $('history').onchange=()=>load($('history').value).catch(e=>notice(e.message,true))
 $('export').onclick=()=>{const a=element('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='seo-report-'+$('history').value+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-for(const n of ['Overview','Pages','Bot access','AI visibility','Drafts'])element('button',n,$('nav')).onclick=()=>{selected=n;view()}
+for(const n of ['Overview','Pages','Google search','Bot access','AI visibility','Drafts'])element('button',n,$('nav')).onclick=()=>{selected=n;view()}
 refresh().catch(e=>notice(e.message,true))
 </script></body></html>
