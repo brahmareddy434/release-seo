@@ -169,6 +169,32 @@ class ScanTests(unittest.TestCase):
         seo.advise(self.report,dict(context={}),lambda *args:(response,[]))
         self.assertEqual(self.report["actions"],[action])
 
+    def test_work_queue(self):
+        import portal
+        team=dict(id="team",linked=False,email="editor@example.test",role="editor",prefs="{}")
+        with tempfile.TemporaryDirectory() as tmp,patch.object(seo,"DATA",seo.Path(tmp)):
+            portal.init()
+            with portal.scoped(team) as ctx:
+                for _ in range(2):
+                    seo.execute(self.cfg)
+                page=next(p for p in self.report["pages"] if p["issues"])
+                task=dict(id=1,url=page["url"],issue=page["issues"][0],state="In progress")
+                def save(**updates):
+                    return portal.operation(team,ctx,"/task",dict(task,**updates))
+                save()
+                updated=save(state="Ready to verify")
+                for invalid in [dict(state="Fixed"),dict(id=999),dict(issue="other"),dict(url="unknown")]:
+                    with self.assertRaises(portal.Reject):
+                        save(**invalid)
+                with self.assertRaises(portal.Reject):
+                    portal.operation(dict(team,role="viewer"),ctx,"/task",task)
+                self.assertEqual(portal.operation(team,ctx,"/report/1",{})["tasks"],[updated])
+                self.assertEqual(portal.operation(team,ctx,"/report/2",{})["tasks"],[])
+            other=dict(team,id="elsewhere")
+            with portal.scoped(other) as ctx:
+                seo.execute(self.cfg)
+                self.assertEqual(portal.operation(other,ctx,"/report/1",{})["tasks"],[])
+
     def test_ask_and_review_scope(self):
         import portal
         tenant=dict(id="workspace",linked=False,email="owner@example.test",role="owner",
@@ -187,6 +213,14 @@ class ScanTests(unittest.TestCase):
                         ask()
                 with patch.object(seo,"model",return_value=('{"answer":"Check title","sources":["https://example.test/"]}',[])):
                     self.assertEqual(ask()["answer"],"Check title")
+                with patch.object(seo,"model",return_value=('{"answer":"Check","sources":["https://example.test/"]}',[])) as model:
+                    request["focus"]="https://wrong.test/"
+                    with self.assertRaises(portal.Reject):
+                        ask()
+                    model.assert_not_called()
+                    request["focus"]="https://example.test/"
+                    self.assertEqual(ask()["answer"],"Check")
+                    self.assertNotIn("https://example.test/docs/start",model.call_args.args[1])
                 edit=dict(id=1,url="https://example.test/",state="Approved")
                 portal.operation(tenant,ctx,"/review",edit)
                 result=portal.operation(tenant,ctx,"/report/1",{})
