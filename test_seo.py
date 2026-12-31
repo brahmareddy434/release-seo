@@ -17,6 +17,27 @@ class ScanTests(unittest.TestCase):
         self.assertEqual({p["kind"] for p in self.report["pages"]},{"Landing","Documentation","Product","Unknown"})
         self.assertTrue(any("broken link" in i for p in self.report["pages"] for i in p["issues"]))
 
+    def test_json_resource_classification(self):
+        def check(code,mime,body):
+            def get(url):
+                if url.endswith("/"):
+                    return code,mime,"",body
+                return 404,"","",""
+            report=seo.audit(self.cfg,get)
+            self.assertIsNone(report["score"])
+            self.assertEqual(report["reviewed"],0)
+            self.assertNotIn("private-value",seo.json.dumps(report))
+            seo.enrich(report,dict(self.cfg,draft=True),lambda *args:self.fail("Unexpected AI call"))
+            return report["pages"][0]
+        for mime in ("application/json; charset=utf-8","application/ld+json"):
+            row=check(200,mime,'{"item":"private-value"}')
+            self.assertEqual(row["kind"],"JSON resource")
+            self.assertEqual(row["issues"],[])
+        for malformed in ("{","NaN"):
+            self.assertIn("Check JSON syntax and response size",check(200,"application/json",malformed)["issues"])
+        self.assertEqual(check(404,"application/json","{}")["state"],"404")
+        self.assertTrue(check(503,"application/json","{}")["issues"])
+
     def test_robots(self):
         text="User-agent: *\nDisallow: /\nAllow: /docs/\nUser-agent: Googlebot\nDisallow:"
         self.assertTrue(seo.allowed(text,"Googlebot","/"))
