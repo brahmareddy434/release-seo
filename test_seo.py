@@ -134,5 +134,22 @@ class ScanTests(unittest.TestCase):
                     seo.model(name,"query",True)
 
 
+    def test_search_console(self):
+        requests=[]
+        def fake(host,path,body,headers):
+            self.assertEqual(host,"www.googleapis.com")
+            self.assertIn("https%3A%2F%2Fexample.test%2F",path)
+            requests.append(seo.json.loads(body))
+            return {"rows":[]}
+        with patch.dict(seo.os.environ,{"GSC_SITE":"https://example.test/","GSC_ACCESS_TOKEN":"test"}):
+            results=seo.google_metrics("https://example.test",fake)
+            self.assertEqual(len(requests),4)
+            self.assertIsNone(results["periods"][0]["summary"])
+            self.assertEqual(requests[3]["dimensions"],["query"])
+            self.assertLess(requests[1]["endDate"],requests[0]["startDate"])
+            with self.assertRaises(ValueError):
+                seo.google_metrics("https://wrong.test",fake)
+
+
 if __name__=="__main__":
     unittest.main()
