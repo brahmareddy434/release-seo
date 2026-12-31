@@ -1,0 +1,107 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Release SEO · Search lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f9;color:#172d43;font:15px/1.5 system-ui,sans-serif}
+header{background:#102941;color:white}header div,main{max-width:1230px;margin:auto;padding:22px 4%}header div,.line,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}header b{font-size:21px}header span{color:#a5efe4;font-size:13px}
+h1,h2,h3,p{margin:0 0 10px}h1{font-size:clamp(25px,4vw,36px);line-height:1.23;letter-spacing:-1px}h2{font-size:19px}h3{font-size:16px}p,small{color:#4f6479}small{font-size:13px}section,article,details{background:white;border:1px solid #d9e2ea;border-radius:12px;margin:14px 0;padding:19px;overflow-wrap:anywhere}
+input,select,button{font:inherit;border:1px solid #b9cad6;border-radius:7px;background:white;color:#19374f;padding:9px 12px;min-height:44px;max-width:100%}input:not([type=checkbox]),select{width:100%;margin-top:4px}input[type=checkbox]{min-height:auto;accent-color:#08786e}button,summary{font-weight:600;cursor:pointer}button:hover{background:#e7f8f5}.primary,button[aria-pressed=true]{color:white;background:#08766b;border-color:#08766b}button:disabled{opacity:.55;cursor:wait}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));gap:14px}.grid article{margin:0}strong{display:block;font-size:28px;letter-spacing:-.7px}label{font-weight:550;display:block;margin:6px 0}.opts{display:flex;flex-wrap:wrap;gap:13px}nav{justify-content:start;margin:18px 0 12px}nav button{border-color:transparent}#msg{margin:10px 0;border-left:4px solid #098373;padding:8px 14px;background:#e3f6f1}#msg.bad{background:#ffeddf;border-color:#c05616}
+.scroll{overflow:auto}table{width:100%;text-align:left;border-collapse:collapse}td,th{padding:11px;border-bottom:1px solid #e2e9ef;vertical-align:top}th{font-size:13px;color:#496377;background:#f5f8fa}td:first-child{min-width:154px}td{overflow-wrap:anywhere;min-width:85px}summary{color:#11665f}details p{margin-top:10px}.tag{font-size:12px;font-weight:700;color:#08655e;text-transform:uppercase;letter-spacing:1.3px}#history{max-width:100%;width:450px}#title{overflow-wrap:anywhere}li{margin-bottom:5px}output{display:block}button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid #3486e5;outline-offset:3px}
+@media(max-width:600px){.grid{grid-template-columns:1fr 1fr;gap:8px}form .grid{grid-template-columns:1fr}section,article,details{padding:13px}nav{gap:4px}nav button{padding:7px 8px;font-size:14px}strong{font-size:23px}}
+</style></head><body>
+<header><div><b>Release SEO</b><span>Search lab &nbsp; / &nbsp; Local workspace</span></div></header>
+<main>
+<div class="line"><div><div class="tag">Google + AI search</div><h1>Search visibility</h1></div><button id="demo">Explore sample site</button></div>
+<details id="setup" open><summary>Scan a public site</summary>
+<form id="form">
+<div class="grid"><label>Starting URL<input id="url" required type="url" placeholder="https://example.com/"></label>
+<label>Brand<input id="brand" required placeholder="Your brand"></label>
+<label>Topic without brand<input id="topic" required placeholder="Family camping tents in India"></label>
+<label>Page limit (1–50)<input type="number" id="limit" value="15" min="1" max="50" required></label></div>
+<label><input type="checkbox" required id="authorized"> I have permission to scan this site.</label>
+<label><input type="checkbox" id="schedule"> Repeat daily while this server is running, including selected AI calls</label>
+<details><summary>Optional paid AI services</summary><p id="providers"></p><p>These actions send public page metadata or the topic to the selected APIs. A run can use one OpenAI draft call and two questions per selected search provider. Local limit of 12 attempted calls per UTC day. Provider tool fees may apply.</p>
+<label><input id="draft" type="checkbox"> OpenAI metadata drafts</label>
+<div class="opts"><label><input type="checkbox" name="engine" value="OpenAI"> OpenAI search</label><label><input type="checkbox" name="engine" value="Claude"> Claude search</label><label><input type="checkbox" name="engine" value="Grok"> Grok search</label></div></details>
+<button class="primary" type="submit">Run assessment</button></form></details>
+<div id="jobs"></div>
+<div id="msg" role="status">Choose a site or explore the offline sample.</div>
+<div class="line"><select id="history" aria-label="Report history"></select><button id="export" disabled>Export JSON</button></div>
+<div id="report" hidden><section><div class="tag" id="source"></div><h2 id="title"></h2><div id="cards" class="grid"></div></section>
+<nav aria-label="Report views" id="nav"></nav><div id="view"></div></div>
+<details><summary>How scoring works</summary>
+<p>Local checklist v1, not a Google rank or probability of citation. Title 15, description 10, self-canonical 15, heading 10, language 10, viewport 5, image alt attributes 5, JSON-LD syntax 10, internal links 10, snippet controls 10. An otherwise perfect page loses 5 points for duplicate titles or confirmed broken links. Intentional canonical or snippet restrictions may be correct. Review before changing.</p>
+<p>Site score is the rounded mean across reviewed pages. Incomplete discovered coverage caps it at 99. Missing evidence is unavailable. Coverage is relative to discovered public URLs, not your entire application. No login, JavaScript rendering, redirect following, query URLs or private network access. Robots indicators reflect stored rules only. They do not prove indexing or that a bot visited.</p></details></main>
+<script nonce="__NONCE__">
+const $=id=>document.getElementById(id), element=(tag,str,parent)=>{const e=document.createElement(tag);if(str!=null)e.textContent=str;if(parent)parent.append(e);return e}
+let data,selected='Overview'
+function notice(s,err=false){$('msg').textContent=s;$('msg').className=err?'bad':''}
+async function api(path,payload){const r=await fetch(path,payload?{method:'POST',headers:{'X-SEO':'__NONCE__','Content-Type':'application/json'},body:JSON.stringify(payload)}:{});const v=await r.json();if(!r.ok)throw Error(v.error||'Request failed');return v}
+function table(parent,cols,rows){const wrap=element('div',null,parent);wrap.className='scroll';wrap.tabIndex=0;const t=element('table',null,wrap),h=element('tr',null,element('thead',null,t));cols.forEach(c=>element('th',c,h));const b=element('tbody',null,t);rows.forEach(row=>{let tr=element('tr',null,b);row.forEach(v=>element('td',v??'—',tr))})}
+function block(name){const el=element('section',null,$('view'));element('h2',name,el);return el}
+function view(){
+ const d=data;$('view').replaceChildren();$('nav').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===selected)))
+ const pages=d.pages,ok=pages.filter(p=>p.eligible)
+ if(selected==='Overview'){
+ const e=block('Coverage and change')
+ element('p',d.complete?'All discovered URLs were reviewed.':'Coverage incomplete. Check skipped URLs and crawl limits before relying on the score.',e)
+ element('p','Prior comparable score: '+(d.previous??'Unavailable')+' · URLs not re-observed: '+(d.unobserved?.length??'—')+' · Sitemap entries read: '+d.sitemap,e)
+ const kinds=[...new Set(pages.map(p=>p.kind))]
+ table(e,['Page type','Seen','Reviewed','Issues'],kinds.map(k=>{let a=pages.filter(p=>p.kind===k);return [k,a.length,a.filter(p=>p.eligible).length,a.reduce((n,p)=>n+p.issues.length,0)]}))
+ const top=block('Next actions');let items=pages.flatMap(p=>p.issues.map(i=>[i,p.url])).slice(0,12);if(items.length)table(top,['Review','URL'],items);else element('p','No current findings. Check coverage and eligibility.',top)
+ }
+ if(selected==='Pages'){
+ const e=block('Page inventory');const q=element('input',null,e);q.placeholder='Filter by URL, status or page type';q.setAttribute('aria-label',q.placeholder)
+ const list=element('div',null,e);q.oninput=()=>{list.replaceChildren();for(let p of pages.filter(p=>[p.url,p.kind,p.state].join(' ').toLowerCase().includes(q.value.toLowerCase()))){
+ const det=element('details',null,list);element('summary',(p.score??'—')+' · '+p.kind+' · '+p.url,det);element('p',p.state+' · '+(p.title||'No title'),det)
+ if(p.eligible){element('p','H1: '+(p.h1||'—')+' · Schema: '+(p.schema.join(', ')||'—')+' · Words: '+p.words,det);element('p',p.plan,det)}
+ for(let i of p.issues)element('li',i,det)
+ for(let i of p.fixed||[])element('li','Resolved: '+i,det)
+ for(let i of p.new||[])element('li','New: '+i,det)
+ }};q.oninput()
+ }
+ if(selected==='Bot access'){
+ const e=block('Robots rules by path');element('p','Search user agents only. Grok access is unverified. Training permissions are not changed. Check HTTP and indexing conditions separately.',e)
+ if(pages.length){const agents=Object.keys(pages[0].access);table(e,['Path','Page state',...agents],pages.map(p=>[new URL(p.url).pathname,p.state,...agents.map(a=>p.access[a]==null?'Unknown':p.access[a]?'Allow':'Block')]))}
+ }
+ if(selected==='AI visibility'){
+ const e=block('Search-enabled API samples');element('p','Each rate uses only answers with verifiable citations. Missing samples and errors are excluded. These results do not measure all consumer chat answers.',e)
+ if(!d.observations.length)element('p','No provider calls requested or no eligible pages.',e)
+ else table(e,['Engine','Valid','Failed','Brand mentions','Site citations'],[...new Set(d.observations.map(o=>o.provider))].map(n=>{const a=d.observations.filter(o=>o.provider===n),b=a.filter(o=>!o.error),rate=k=>b.length?(100*b.filter(o=>o[k]).length/b.length).toFixed(1)+'%':'—';return[n,b.length,a.length-b.length,rate('mention'),rate('cited')]}))
+ for(let o of d.observations){const det=element('details',null,e);element('summary',o.provider+' · '+o.question,det);element('p',o.model+' · '+o.at,det);element('p',o.error||o.answer,det);for(let u of o.urls||[])element('li',u,det)}
+ const q=block('Questions to measure');d.questions.forEach(s=>element('p',s,q))
+ }
+ if(selected==='Drafts'){
+ const e=block('Editorial review');element('p','No automatic publishing. Verify facts, policy and relevance before applying changes.',e)
+ if(!ok.length)element('p','No reviewed pages.',e)
+ for(const p of ok){let det=element('details',null,e);element('summary',p.url,det);element('p',p.plan,det);const x=d.drafts.find(i=>i.url===p.url)
+ element('p','Current: '+p.title+' · '+p.description,det);if(x){element('h3','AI draft',det);element('p',x.title,det);element('p',x.description,det);element('p',x.answer,det)}else element('p','Rule guidance only. No AI draft stored.',det)}
+ }
+}
+async function load(id){
+ if(!id)return
+ data=await api('/report/'+id);$('history').value=id;$('report').hidden=false;$('export').disabled=false
+ $('title').textContent=data.site;$('source').textContent=(data.config.demo?'Offline sample':'Public scan')+' · '+data.at
+ $('cards').replaceChildren()
+ for(const [label,v] of [['Readiness',data.score==null?'—':data.score+'/100'],['Reviewed',data.reviewed+' / '+data.known],['Issues',data.pages.reduce((a,p)=>a+p.issues.length,0)],['AI drafts',data.drafts.length]]){
+ const c=element('article',null,$('cards'));element('small',label,c);element('strong',v,c)}
+ notice(data.warnings.join(' ')||'Report ready. Open a report view for details.',!!data.warnings.length);view()
+}
+async function refresh(id){
+ const h=await api('/history');$('providers').textContent='Key and model present: '+(h.configured.join(', ')||'none')+'. Availability has not been tested.'
+ $('history').replaceChildren();for(const [num,site,at] of h.runs){const opt=element('option',site+' · '+at,$('history'));opt.value=num}
+ $('jobs').replaceChildren();for(const [site,due] of h.jobs){const s=element('section',null,$('jobs'));element('p','Daily · '+site+' · Next '+new Date(due*1000).toLocaleString(),s);element('button','Stop schedule',s).onclick=async()=>{try{await api('/pause',{site});await refresh($('history').value)}catch(e){notice(e.message,true)}}}
+ if(h.runs.length)await load(id||h.runs[0][0]);else element('option','No saved reports',$('history'))
+}
+async function run(payload){
+ const b=$('form').querySelector('button');b.disabled=$('demo').disabled=true;notice('Checking pages and selected providers. This may take several minutes.')
+ try{const r=await api('/scan',payload);selected='Overview';await refresh(r.id);$('setup').open=false}
+ catch(e){notice(e.message,true)}finally{b.disabled=$('demo').disabled=false}
+}
+$('demo').onclick=()=>run({demo:true})
+$('form').onsubmit=e=>{e.preventDefault();run({url:$('url').value,brand:$('brand').value,topic:$('topic').value,authorized:$('authorized').checked,limit:$('limit').value,schedule:$('schedule').checked,draft:$('draft').checked,providers:[...document.querySelectorAll('[name=engine]:checked')].map(el=>el.value)})}
+$('history').onchange=()=>load($('history').value).catch(e=>notice(e.message,true))
+$('export').onclick=()=>{const a=element('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='seo-report-'+$('history').value+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+for(const n of ['Overview','Pages','Bot access','AI visibility','Drafts'])element('button',n,$('nav')).onclick=()=>{selected=n;view()}
+refresh().catch(e=>notice(e.message,true))
+</script></body></html>
