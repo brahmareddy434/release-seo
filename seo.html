@@ -30,6 +30,16 @@ input,button,select,textarea{font-family:inherit}textarea{width:100%;border-radi
 .primary:hover{background:#075d55}.meter{height:8px;accent-color:#08766b;width:100%}
 #auth .tag{color:#08766b}
 @media(max-width:920px){.shell{display:block}aside{padding:14px}aside .org{margin:10px 0}#mobile{display:block;width:auto;border:1px solid #698196}aside nav{grid-template-columns:1fr 1fr}aside nav .tag{grid-column:1/-1}#panel:not(.open){display:none}#auth{margin:18px;grid-template-columns:1fr}#intro,#signin{padding:22px}#intro h1{margin:15px 0;font-size:24px}#intro p{display:none}#top h1{font-size:24px}#history{width:100%}main{padding:16px}#top{gap:8px}}
+.finding{padding:15px 0;border-top:1px solid #d9e2ea;margin-top:12px}
+.finding small{color:#07675c;display:block;margin:4px 0}
+#view section>button,#view details button,#empty button{margin:6px 8px 0 0}
+#cards button{font-size:13px;padding:3px 0;color:#08655e;background:none;border:none;min-height:36px}
+#cards button:hover{text-decoration:underline}
+#coverage{margin:12px 0 0;padding:10px 12px;border-radius:8px;color:#85420e;background:#fff5df}
+#view [role=status]{font-weight:600;color:#106a60;margin:12px 0}
+#view summary{line-height:1.6}select:focus-visible,textarea:focus-visible{outline:3px solid #3486e5}
+@media(min-width:921px){aside{position:sticky;top:0;height:100vh;overflow:auto}main{align-self:start}}
+@media(max-width:600px){#view .grid{grid-template-columns:1fr}.line>*{min-width:0}.scroll table{font-size:14px}#cards article{padding:10px}#cards strong{font-size:22px}}
 </style></head><body>
 <div id="auth">
 <div id="intro"><div class="logo">Release SEO</div><h1>See how search engines and AI find your site.</h1><p>Check public pages, prioritize fixes and compare changes over time in a private workspace.</p></div>
@@ -46,11 +56,11 @@ input,button,select,textarea{font-family:inherit}textarea{width:100%;border-radi
 <main><div class="line" id="top"><h1 id="heading" tabindex="-1">Overview</h1><button id="start" class="primary">New scan</button></div>
 <div id="msg" role="status"></div>
 <div class="line" id="selector"><select id="history" aria-label="Report history"></select><button id="export" disabled>Export JSON</button></div>
-<div id="report" hidden><section><div class="tag" id="source"></div><h2 id="title"></h2><div id="cards" class="grid"></div></section></div>
+<div id="report" hidden><section><div class="tag" id="source"></div><h2 id="title"></h2><div id="cards" class="grid"></div><p id="coverage" hidden></p></section></div>
 <div id="empty" hidden><section><h2>Start with a sample or verify your site</h2><p>Try a fictional shop without connecting a provider. To scan your own domain, save your audience and search topic in Settings first.</p><button id="demo">Explore sample site</button></section></div>
 <div id="scan" hidden>
-<section><h2>1. Confirm the scope</h2><p id="scope"></p><button id="editPrefs">Edit settings</button></section>
-<section><h2>2. Verify ownership</h2><label>Public HTTPS starting URL<input id="url" type="url" placeholder="https://example.com/"></label>
+<section><h2>1. Confirm the scope</h2><p id="scope"></p><div id="checks"></div><button id="editPrefs">Edit settings</button></section>
+<section><h2>2. Verify ownership</h2><label>Public HTTPS starting URL<input id="url" form="form" required type="url" placeholder="https://example.com/"></label>
 <p>Use the public site, excluding employee portals, accounts and private content. Queries and redirects are skipped.</p>
 <button id="proof">Generate verification instructions</button><div id="instructions" hidden><p>Serve this plain text at the exact location below. Keep the file in place for scheduled checks.</p><b id="location"></b><label>File content<input id="challenge" readonly></label><button id="downloadProof">Download release-seo.txt</button></div></section>
 <section><h2>3. Verify and run</h2><form id="form">
@@ -70,65 +80,193 @@ input,button,select,textarea{font-family:inherit}textarea{width:100%;border-radi
 <div id="view"></div>
 <div id="notes">
 <details><summary>How scoring works</summary>
-<p>Local checklist v1, not a Google rank or probability of citation. Title 15, description 10, self-canonical 15, heading 10, language 10, viewport 5, image alt attributes 5, JSON-LD syntax 10, internal links 10, snippet controls 10. An otherwise perfect page loses 5 points for duplicate titles or confirmed broken links. Intentional canonical or snippet restrictions may be correct. Review before changing.</p>
+<p>Local checklist v1, not a Google rank or probability of citation. Title 15, description 10, self-canonical 15, heading 10, language 10, viewport 5, image alt attributes 5, JSON-LD syntax 10, internal links 10, snippet controls 10. An otherwise perfect page loses 5 points if any additional finding remains, including duplicate titles, broken links or template checks. Intentional canonical or snippet restrictions may be correct. Review before changing.</p>
 <p>Site score is the rounded mean across reviewed pages. Incomplete discovered coverage caps it at 99. Missing evidence is unavailable. Coverage is relative to discovered public URLs, not your entire application. No login, JavaScript rendering, redirect following, query URLs or private network access. Robots indicators reflect stored rules only. They do not prove indexing or that a bot visited.</p></details></div></main></div>
 <script nonce="__NONCE__">
 const $=id=>document.getElementById(id), element=(tag,str,parent)=>{const e=document.createElement(tag);if(str!=null)e.textContent=str;if(parent)parent.append(e);return e}
-let data,selected='Overview'
+let reportId,data,selected='Overview',navVersion=0,loadVersion=0
 function notice(s,err=false){$('msg').textContent=s;$('msg').className=err?'bad':''}
 async function api(path,payload){const r=await fetch(path,payload?{method:'POST',headers:{'X-Workspace':'1','Content-Type':'application/json'},body:JSON.stringify(payload)}:{});if(r.status===401&&ws&&path!=='/login'){location.reload();throw Error("Session expired")}const v=await r.json();if(!r.ok)throw Error(v.error||'Request failed');return v}
 function table(parent,cols,rows){const wrap=element('div',null,parent);wrap.className='scroll';wrap.tabIndex=0;const t=element('table',null,wrap),h=element('tr',null,element('thead',null,t));cols.forEach(c=>element('th',c,h));const b=element('tbody',null,t);rows.forEach(row=>{let tr=element('tr',null,b);row.forEach(v=>element('td',v??'—',tr))})}
 function block(name){const el=element('section',null,$('view'));element('h2',name,el);return el}
-function view(){
+const aiPage=p=>p.eligible&&p.snippets&&p.access['OAI-SearchBot']
+function connect(s){
+ if(owner())action(s,'Connection settings',()=>select('Settings'))
+ if(ws.role!=='viewer')action(s,'Set up a scan',()=>select('New scan'))
+}
+function readiness(s){
+ const p=ws.prefs
+ const missing=[]
+ if(p.brand.length<2||p.brand.length>70)missing.push('Enter a brand with 2–70 characters.')
+ if(p.topic.length<3||p.topic.length>150)missing.push('Enter a public topic with 3–150 characters.')
+ if(p.providers.length&&p.brand&&p.topic.toLowerCase().includes(p.brand.toLowerCase()))missing.push('Remove the brand from your search topic.')
+ for(const k of new Set([...p.providers,...(p.draft||p.insights?['OpenAI']:[])]))if(!ws.models[k])missing.push(k+' needs a key and model.')
+ if(p.google&&!ws.google)missing.push('Configure a Search Console property and credentials.')
+ const estimate=Number(p.insights)+Number(p.draft)+p.providers.length*2
+ if(!owner()&&(estimate||p.google))missing.push('Only the owner can run connected scans.')
+ if(missing.length){
+ element('h3',owner()?'Before your next public scan':'Ask your owner to check the configuration',s)
+ const list=element('ul',null,s);for(const m of missing)element('li',m,list)
+ }
+ const remaining=Math.max(0,p.budget-ws.usage)
+ element('p',estimate?'Up to '+estimate+' AI attempts per scan · '+remaining+' remaining today (UTC). '+(remaining<estimate?'Some AI results may be skipped.':''):'AI automation is off. Rule checks still run.',s)
+ if(owner()&&!ws.models.OpenAI)element('p','OpenAI key or model missing. Check the server configuration in Settings.',s)
+ return missing.length
+}
+function changes(d){
+ const s=block('Changes since the last comparable scan')
+ if(!Array.isArray(d.unobserved)){
+ element('p','No comparison yet. Repeat the scan with the same starting URL, page limit and profile. Only URLs reviewed in both scans count.',s);return
+ }
+ const matched=d.pages.filter(p=>Array.isArray(p.fixed))
+ const rows=matched.flatMap(p=>[...p.new.map(i=>['New',i,p.url]),...p.fixed.map(i=>['Cleared',i,p.url])])
+ const added=rows.filter(r=>r[0]==='New').length
+ element('h3',matched.length+' pages compared · '+added+' new findings · '+(rows.length-added)+' cleared',s)
+ element('p',d.unobserved.length+' previously reviewed URLs were not reviewed again. '+(d.reviewed-matched.length)+' reviewed URLs lack a baseline. Neither group counts as fixed.',s)
+ if(rows.length)table(s,['Change','Finding','Page'],rows)
+ if(d.unobserved.length){const x=element('details',null,s);element('summary','Show URLs without a recheck',x);for(const url of d.unobserved)element('p',url,x)}
+}
+function advice(i){
+ const rules=[
+ ['broken','Update the source link to a working destination. Remove it if the destination has been retired.'],
+ ['HTTP','Check the reported status and content type. Restore the page if its removal was accidental, or update references and the sitemap.'],
+ ['canonical','Compare the preferred address with the declared canonical. Keep intentional consolidation. Check that the target is indexable.'],
+ ['title','Give this URL a distinct title describing the main task or product. Check other pages generated by the same template.'],
+ ['description','Summarize the visible value and next step for this specific page. Avoid unsupported claims.'],
+ ['heading','Use a visible H1 describing the primary topic and structure supporting sections beneath it.'],
+ ['language','Set the HTML lang attribute to the language of the main text.'],
+ ['viewport','Check the viewport meta tag and test the layout on a narrow screen with zoom enabled.'],
+ ['images','Describe meaningful images in context. Give decorative images an empty alt attribute.'],
+ ['JSON-LD','Validate each JSON-LD script and compare its claims with visible page content.'],
+ ['link','Add relevant links from related pages using descriptive anchor text. Check that the destination returns a successful response.'],
+ ['snippet','Confirm the content policy with the owner before relaxing snippet controls.']]
+ return rules.find(([k])=>i.includes(k))?.[1]||'Check the affected template and verify against the public page.'
+}
+function findings(d){
+ const s=block('Prioritized fixes')
+ const work=d.tasks||=[]
+ const items=d.pages.flatMap(p=>p.issues.map(i=>{
+ const a=(d.actions||[]).find(z=>z.url===p.url&&z.issue===i)
+ return {p,i,priority:p.priority||'Review',state:work.find(t=>t.url===p.url&&t.issue===i)?.state||'Open',
+ fix:a?.fix||advice(i),source:a?'AI suggestion':'Rule guidance',verify:a?.measure||'Rescan this URL and check the change report.'}
+ })).sort((a,b)=>Number(b.priority==='High')-Number(a.priority==='High'))
+ if(!items.length){element('p','No current findings. Check crawl coverage before closing the review.',s);return}
+ const id=reportId
+ if(owner()&&(!ws.models.OpenAI||!ws.prefs.insights||d.config.demo)){
+ element('p','For page-specific AI help, enable OpenAI insights in Settings and use a verified public scan.',s)
+ }
+ element('p','Track work for this report. A new scan checks whether a finding has cleared. Priority reflects the affected page.',s)
+ const stats=element('p',null,s);stats.setAttribute('role','status')
+ const filters=element('div',null,s);filters.className='grid'
+ const states=['Open','In progress','Ready to verify']
+ function choices(parent,name,list){
+ const sel=element('select',null,parent);sel.setAttribute('aria-label',name)
+ for(const v of list)element('option',v,sel).value=v
+ return sel
+ }
+ const status=choices(filters,'Filter by progress',['All statuses',...states])
+ const priority=choices(filters,'Filter by page priority',['All priorities',...new Set(items.map(t=>t.priority))])
+ const query=element('input',null,filters);query.placeholder='Find issue or URL';query.setAttribute('aria-label',query.placeholder)
+ const list=element('div',null,s)
+ let visible=[]
+ function counts(){
+ stats.textContent=visible.length+' of '+items.length+' findings · '+states.map(v=>v+' '+items.filter(t=>t.state===v).length).join(' · ')
+ }
+ function render(){
+ list.replaceChildren()
+ visible=items.filter(t=>(!status.selectedIndex||status.value===t.state)&&(!priority.selectedIndex||priority.value===t.priority)&&(t.i+' '+t.p.url).toLowerCase().includes(query.value.trim().toLowerCase()))
+ counts()
+ if(!visible.length){element('p','No matching findings.',list);action(list,'Reset filters',()=>{query.value='';priority.selectedIndex=status.selectedIndex=0;render()});return}
+ const groups=new Map()
+ for(const t of visible){if(!groups.has(t.i))groups.set(t.i,[]);groups.get(t.i).push(t)}
+ for(const [issue,group] of groups){
+ const x=element('details',null,list);x.open=groups.size===1
+ element('summary',issue+' · '+group.length+' URL'+(group.length===1?'':'s'),x)
+ for(const t of group){
+ const {p,i}=t,r=element('div',null,x);r.className='finding'
+ element('small',t.priority+' · '+t.source+' · '+p.state,r)
+ element('h3',p.url,r);element('p',t.fix,r);element('p','Verify · '+t.verify,r)
+ const bar=element('div',null,r);bar.className='line'
+ if(ws.role==='viewer')element('p',t.state,bar)
+ else{
+ const l=element('label','Progress',bar),sel=choices(l,'Progress for '+i+' on '+p.url,states)
+ sel.value=t.state
+ sel.onchange=async()=>{
+ sel.disabled=true
+ try{
+ const task=await api('/task',{id,url:p.url,issue:i,state:sel.value})
+ t.state=task.state;d.tasks=[...(d.tasks||[]).filter(v=>v.url!==p.url||v.issue!==i),task]
+ if(data===d&&selected==='Action plan'){if(status.selectedIndex)render();else counts();stats.textContent+=' · Saved'}
+ }catch(e){sel.value=t.state;statusError(e)}finally{sel.disabled=false}
+ }
+ }
+ if(owner()&&aiPage(p)&&!d.config.demo&&ws.models.OpenAI&&ws.prefs.insights)
+ action(bar,'Prepare AI question',()=>select('Ask AI',{url:p.url,issue:i}))
+ }
+ }
+ }
+ status.onchange=priority.onchange=query.oninput=render;render()
+ action(s,'Export filtered CSV',()=>{
+ const quote=v=>{let a=String(v);if(/^\s*[=+@-]/.test(a))a="'"+a;return '"'+a.replaceAll('"','""')+'"'}
+ const rows=[['Page priority','Status','URL','Finding','Source','Recommendation','Verification'],...visible.map(t=>[t.priority,t.state,t.p.url,t.i,t.source,t.fix,t.verify])]
+ download('\uFEFF'+rows.map(row=>row.map(quote).join(',')).join('\r\n'),'release-actions-'+id+'.csv','text/csv;charset=utf-8')
+ })
+}
+
+function view(focus){
  const d=data;$('view').replaceChildren();$('nav').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===selected)))
  const pages=d.pages,ok=pages.filter(p=>p.eligible)
  if(selected==='Ask AI'){
  const s=block('Ask about this report')
  element('p','Owners can send a question and up to 15 eligible page summaries to OpenAI. Each question uses one API attempt. Do not include secrets or personal information.',s)
- if(!owner()||d.config.demo||!ws.prefs.insights||!ws.models.OpenAI){
- element('p',d.config.demo?'The sample is offline. Run a verified public scan to ask a question.':'Requires the workspace owner, configured OpenAI and AI insights in Settings.',s)
+ if(!owner()||d.config.demo||!ws.prefs.insights||!ws.models.OpenAI||!pages.some(aiPage)){
+ element('p',d.config.demo?'The sample is offline. Run a verified public scan to ask a question.':!pages.some(aiPage)?'No eligible public evidence. Check Bot access and snippet controls.':'Requires the workspace owner, configured OpenAI and AI insights in Settings.',s);connect(s)
  }else{
  const input=element('textarea',null,s);input.setAttribute('aria-label','SEO question');input.maxLength=600;input.rows=3
- input.value='Which three fixes should we prioritize and how should we check the results?'
- const id=$('history').value
+ if(focus)element('p','Focused on '+focus.url,s)
+ input.value=focus?('Explain this finding and propose a concrete fix with acceptance criteria. '+focus.issue).slice(0,600):'Which three fixes should we prioritize and how should we check the results?'
+ const id=reportId
  const output=element('div',null,s);output.setAttribute('aria-live','polite')
  action(s,'Ask OpenAI',async()=>{
  output.replaceChildren();element('p','Reviewing scan evidence…',output)
- try{const result=await api('/ask',{id,question:input.value});output.replaceChildren()
- element('p',result.answer,output);element('h3','Evidence',output);for(const u of result.sources)element('p',u,output)
+ try{const result=await api('/ask',{id,question:input.value,focus:focus?.url});output.replaceChildren()
+ ws.usage++;element('p',result.answer,output);element('h3','Evidence',output);for(const u of result.sources)element('p',u,output)
  }catch(e){output.replaceChildren();element('p',e.message,output)}})
  }
  }
- if(selected==='Action plan'){
- const e=block('Prioritized fixes')
- const issues=pages.flatMap(p=>p.issues.map(i=>({p,i}))).sort((a,b)=>Number(b.p.priority==='High')-Number(a.p.priority==='High'))
- if(!issues.length)element('p','No findings in this scan. Review coverage.',e)
- for(const {p,i} of issues){
- const x=element('article',null,e),a=(d.actions||[]).find(z=>z.url===p.url&&z.issue===i)
- element('small',(p.priority||'Review')+' · '+(a?'AI suggestion':'Rule guidance'),x)
- element('h3',i,x);element('p',p.url,x)
- element('p',a?a.fix:(p.plan||'Check the page response and access policy before making changes.'),x)
- element('p','Verify: '+(a?a.measure:'Rescan and compare the same URL after the change.'),x)
- }
- }
+ if(selected==='Action plan')findings(d)
  if(selected==='Overview'){
  const c=block('Discovery coverage')
  const bar=element('progress',null,c);bar.className='meter';bar.max=Math.max(1,d.known);bar.value=d.reviewed;bar.setAttribute('aria-label','Reviewed pages')
  element('p',d.reviewed+' reviewed · '+(d.known-d.reviewed)+' unknown or excluded · '+d.pages.filter(p=>p.priority==='High').length+' priority pages',c)
- action(c,'Review action plan',()=>select('Action plan'))
+ action(c,'Review action plan',()=>select('Action plan')).className='primary'
+ action(c,'Inspect pages',()=>select('Pages'))
+ if(ws.role!=='viewer'){
+ const setup=block('Workspace readiness');readiness(setup);connect(setup)
+ }
+ changes(d)
  
- const e=block('Coverage and change')
+ const e=block('Coverage by page type')
  element('p',d.complete?'All discovered URLs were reviewed.':'Coverage incomplete. Check skipped URLs and crawl limits before relying on the score.',e)
  element('p','Prior comparable score: '+(d.previous??'Unavailable')+' · URLs not re-observed: '+(d.unobserved?.length??'—')+' · Sitemap entries read: '+d.sitemap,e)
  const kinds=[...new Set(pages.map(p=>p.kind))]
  table(e,['Page type','Seen','Reviewed','Issues'],kinds.map(k=>{let a=pages.filter(p=>p.kind===k);return [k,a.length,a.filter(p=>p.eligible).length,a.reduce((n,p)=>n+p.issues.length,0)]}))
- const top=block('Next actions');let items=pages.flatMap(p=>p.issues.map(i=>[i,p.url])).slice(0,12);if(items.length)table(top,['Review','URL'],items);else element('p','No current findings. Check coverage and eligibility.',top)
  }
  if(selected==='Pages'){
  const e=block('Page inventory');const q=element('input',null,e);q.placeholder='Filter by URL, status or page type';q.setAttribute('aria-label',q.placeholder)
- const list=element('div',null,e);q.oninput=()=>{list.replaceChildren();for(let p of pages.filter(p=>[p.url,p.kind,p.state].join(' ').toLowerCase().includes(q.value.toLowerCase()))){
+ const count=element('p',null,e);count.setAttribute('role','status')
+ const list=element('div',null,e);q.oninput=()=>{
+ list.replaceChildren()
+ const results=pages.filter(p=>[p.url,p.kind,p.state,p.title,p.priority,...p.issues].join(' ').toLowerCase().includes(q.value.trim().toLowerCase()))
+ count.textContent=results.length+' of '+pages.length+' scanned URLs · Search titles and findings too.'
+ if(!results.length){element('p','No matches. Try a shorter address or a status such as 404.',list);action(list,'Clear search',()=>{q.value='';q.oninput();q.focus()})}
+ for(let p of results){
  const det=element('details',null,list);element('summary',(p.score??'—')+' · '+p.kind+' · '+p.url,det);element('p',p.state+' · '+(p.title||'No title'),det)
- if(p.eligible){element('p','H1: '+(p.h1||'—')+' · Schema: '+(p.schema.join(', ')||'—')+' · Words: '+p.words,det);element('p',p.plan,det)}
+ if(p.eligible){element('p','H1: '+(p.h1||'—')+' · Schema: '+(p.schema.join(', ')||'—')+' · Words: '+p.words,det);element('p',p.plan,det)
+ element('h3','On-page evidence',det)
+ table(det,['Field','Observed'],[['Description',p.description||'Missing'],['Canonical',p.canonical||'Missing'],['Language',p.lang||'Missing'],['Images missing alt',p.altMissing],['Incoming links in scan',p.incoming],['Internal links',p.links.length],['AI analysis',aiPage(p)?'Eligible for OpenAI summaries':'Excluded by access or snippet settings']])
+ if(owner()&&aiPage(p)&&!d.config.demo&&ws.models.OpenAI&&ws.prefs.insights)action(det,'Prepare page review',()=>select('Ask AI',{url:p.url,issue:'Review this page against its observed issues and search intent.'}))
+ }
  for(let i of p.issues)element('li',i,det)
  for(let i of p.fixed||[])element('li','Resolved: '+i,det)
  for(let i of p.new||[])element('li','New: '+i,det)
@@ -136,35 +274,61 @@ function view(){
  }
  if(selected==='Google search'){
  const e=block('Google Search Console')
- if(!d.google)element('p','No connected data for this report. Set up your property and credentials, select Google Search Console and scan again.',e)
+ if(!d.google){element('p','No connected data for this report. Set up your property and credentials, select Google Search Console and scan again.',e);connect(e)}
  else{
  const g=d.google
  element('p',g.property+' · Final web results, two 28-day windows. Domain properties may include subdomains. Top rows can be incomplete.',e)
  const vals=r=>r?[r.clicks,r.impressions,(100*r.ctr).toFixed(2)+'%',r.position.toFixed(2)]:[null,null,null,null]
  const cols=['Clicks','Impressions','CTR','Position']
  table(e,['Period',...cols],g.periods.map(p=>[p.start+' to '+p.end,...vals(p.summary)]))
+ const [current,prior]=g.periods.map(p=>p.summary)
+ if(current&&prior){
+ const delta=(n,precision=0)=>(n>0?'+':'')+n.toFixed(precision)
+ element('p','Change from previous period · '+delta(current.clicks-prior.clicks)+' clicks · '+delta(current.impressions-prior.impressions)+' impressions · '+delta(100*(current.ctr-prior.ctr),2)+' percentage points CTR',e)
+ }
+ const opportunities=g.pages.filter(r=>r.impressions>0&&current&&r.ctr<current.ctr).sort((a,b)=>b.impressions-a.impressions).slice(0,5)
+ if(opportunities.length){
+ const x=block('Search snippets to review')
+ element('p','Top returned pages below the property CTR, ordered by impressions. Compare similar queries and positions before changing titles or descriptions.',x)
+ table(x,['Page','Impressions','CTR','Position','Scan findings'],opportunities.map(r=>[r.keys[0],r.impressions,(100*r.ctr).toFixed(2)+'%',r.position.toFixed(2),ok.find(p=>p.url===r.keys[0])?.issues.length??'Not reviewed']))
+ }
  for(const name of ['queries','pages']){const b=block('Top '+name+' · current period');if(g[name].length)table(b,[name,...cols],g[name].map(r=>[r.keys[0],...vals(r)]));else element('p','No rows returned.',b)}
  }
  }
  if(selected==='Bot access'){
  const e=block('Robots rules by path');element('p','Search user agents only. Grok access is unverified. Training permissions are not changed. Check HTTP and indexing conditions separately.',e)
- if(pages.length){const agents=Object.keys(pages[0].access);table(e,['Path','Page state',...agents],pages.map(p=>[new URL(p.url).pathname,p.state,...agents.map(a=>p.access[a]==null?'Unknown':p.access[a]?'Allow':'Block')]))}
+ if(pages.length){const agents=Object.keys(pages[0].access)
+ table(e,['Search bot','Allowed','Blocked','Unknown'],agents.map(a=>[a,pages.filter(p=>p.access[a]===true).length,pages.filter(p=>p.access[a]===false).length,pages.filter(p=>p.access[a]==null).length]))
+ element('p','Check blocked public paths against your intended access policy. Keep private content protected.',e)
+ table(e,['Path','Page state',...agents],pages.map(p=>[new URL(p.url).pathname,p.state,...agents.map(a=>p.access[a]==null?'Unknown':p.access[a]?'Allow':'Block')]))}
  }
  if(selected==='AI visibility'){
  const e=block('Search-enabled API samples');element('p','Each rate uses only answers with verifiable citations. Missing samples and errors are excluded. These results do not measure all consumer chat answers.',e)
- if(!d.observations.length)element('p','No provider calls requested or no eligible pages.',e)
+ if(!d.observations.length){element('p',d.config.demo?'Offline sample. No search providers were contacted.':'No observations. Select a configured search provider and scan eligible pages.',e);connect(e)}
  else table(e,['Engine','Valid','Failed','Brand mentions','Site citations'],[...new Set(d.observations.map(o=>o.provider))].map(n=>{const a=d.observations.filter(o=>o.provider===n),b=a.filter(o=>!o.error),rate=k=>b.length?(100*b.filter(o=>o[k]).length/b.length).toFixed(1)+'%':'—';return[n,b.length,a.length-b.length,rate('mention'),rate('cited')]}))
- for(let o of d.observations){const det=element('details',null,e);element('summary',o.provider+' · '+o.question,det);element('p',o.model+' · '+o.at,det);element('p',o.error||o.answer,det);for(let u of o.urls||[])element('li',u,det)}
+ const valid=d.observations.filter(o=>!o.error)
+ const missed=valid.filter(o=>o.mention&&!o.cited)
+ if(missed.length)element('p',missed.length+' answers mention the brand without citing this site. Review their sources and add verifiable first-party evidence where useful.',e)
+ const hosts=new Map()
+ for(const o of valid){
+ const names=new Set()
+ for(const u of o.urls||[]){try{names.add(new URL(u).hostname)}catch{}}
+ for(const name of names)hosts.set(name,(hosts.get(name)||0)+1)
+ }
+ if(hosts.size)table(e,['Cited host','Answers citing this host'],[...hosts].sort((a,b)=>b[1]-a[1]).slice(0,10))
+ for(let o of d.observations){const det=element('details',null,e);element('summary',o.provider+' · '+o.question,det);element('p',o.model+' · '+o.at,det);if(!o.error)element('h3',(o.mention?'Brand mentioned':'No brand mention')+' · '+(o.cited?'Site cited':'No site citation'),det);element('p',o.error||o.answer,det);for(let u of o.urls||[])element('li',u,det)}
  const q=block('Questions to measure');d.questions.forEach(s=>element('p',s,q))
  }
  if(selected==='Drafts'){
  const e=block('Editorial review');element('p','No automatic publishing. Verify facts, policy and relevance before applying changes.',e)
+ if(!d.drafts.length){element('p','No drafts to approve. Enable AI drafts and scan eligible public pages. Rule guidance remains available below.',e);connect(e)}
  if(!ok.length)element('p','No reviewed pages.',e)
  for(const p of ok){let det=element('details',null,e);element('summary',p.url,det);element('p',p.plan,det);const x=d.drafts.find(i=>i.url===p.url)
  element('p','Current: '+p.title+' · '+p.description,det);if(x){element('h3','AI draft',det);element('p',x.title,det);element('p',x.description,det);element('p',x.answer,det)}else element('p','Rule guidance only. No AI draft stored.',det)
+ if(!x)continue
  const state=element('p','Review: '+(d.decisions[p.url]||'Pending'),det)
  if(owner())for(const value of ['Approved','Rejected','Pending'])action(det,value,async()=>{
- const id=$('history').value;await api('/review',{id,url:p.url,state:value});d.decisions[p.url]=value;state.textContent='Review: '+value})
+ const id=reportId;await api('/review',{id,url:p.url,state:value});d.decisions[p.url]=value;state.textContent='Review: '+value})
  }
  }
 }
@@ -209,9 +373,10 @@ function nav(){
  action($('nav'),name,()=>select(name))}
  }
 }
-async function select(name){
- if(['Audit','Schedules','Settings','Team'].includes(name)){
-   ws=await api('/workspace')
+async function select(name,focus){
+ const version=++navVersion
+ if(['Audit','Schedules','Settings','Team','New scan'].includes(name)){
+   const result=await api('/workspace');if(version!==navVersion)return;ws=result
  }
  selected=name;drawer(false);$('heading').textContent=name;$('heading').focus();$('view').replaceChildren()
  const reporting=reports.includes(name)
@@ -221,15 +386,23 @@ async function select(name){
  $('start').hidden=ws.role==='viewer'||name==='New scan'
  $('demo').disabled=ws.role==='viewer'
  notice(reporting&&data?data.warnings.join(' '):'',!!(reporting&&data&&data.warnings.length))
- if(reporting&&data)view()
+ if(reporting&&data)view(focus)
+ if(reporting&&!data){
+ $('empty').querySelector('h2').textContent=name==='Overview'?'Start with a sample or verify your site':name+' needs a report'
+ $('empty').querySelector('p').textContent=ws.role==='viewer'?'Ask a teammate to run the first scan.':'Explore a fictional shop for free or save your brand and topic in Settings before verifying your site.'
+ $('demo').hidden=ws.role==='viewer'
+ if(owner())action(block('Workspace setup'),'Open settings',()=>select('Settings'))
+ }
  if(name==='New scan'){
  const p=ws.prefs
+ $('checks').replaceChildren()
+ $('form').querySelector('button').disabled=!!readiness($('checks'))||scanning
  $('scope').textContent=[p.brand||'Set a brand',p.topic||'Set a topic',p.market,p.language,p.limit+' pages',p.draft?'AI drafts':'',p.insights?'AI actions':'',...p.providers,p.google?'Google search':''].filter(Boolean).join(' · ')
  $('editPrefs').hidden=!owner();$('schedule').disabled=!owner()
  }
  if(name==='Schedules'){
  const s=block('Daily site checks');element('p','Jobs run while this server is online. Review failures in Audit.',s)
- if(!ws.jobs.length)element('p','No current schedules. Select daily scans on New scan.',s)
+ if(!ws.jobs.length){element('p',owner()?'No current schedules. Enable daily scans after verifying your site.':'No schedules. Owners can schedule verified sites.',s);if(owner())action(s,'Schedule a scan',()=>select('New scan'))}
  for(const [site,due] of ws.jobs){let section=element('article',null,s);element('h3',site,section);element('p','Next run · '+localTime(due*1000),section)
  if(owner())action(section,'Stop schedule',async()=>{await api('/pause',{site});await refresh($('history').value)})}
  }
@@ -253,6 +426,8 @@ async function select(name){
  $('usage').textContent=ws.usage+' of '+ws.prefs.budget+' attempts used today (UTC). Tool costs may vary.'
  $('gsc').textContent=ws.google?'Configured property: '+ws.google:'Property or credentials missing. Use the exact public origin with trailing slash or sc-domain:hostname.'
  $('keypath').textContent=ws.linked?'This workspace uses the operator-linked root .env.':'Workspace configuration: ~/.release-seo/tenants/'+ws.id+'/.env'
+ if(!ws.linked)$('keypath').textContent+=' · The project .env is separate. On a personal installation the operator can stop the server and run py -3 seo.py --link-owner "REGISTERED_EMAIL" for one owner, then restart.'
+ $('keypath').textContent+=' OpenAI requires OPENAI_API_KEY and OPENAI_MODEL.'
  }
 }
 $('settings').onsubmit=async e=>{
@@ -273,32 +448,44 @@ $('proof').onclick=async()=>{try{
 $('url').oninput=()=>{$('instructions').hidden=true}
 function download(v,name,type){const a=element('a');a.href=URL.createObjectURL(new Blob([v],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 $('downloadProof').onclick=()=>download($('challenge').value,'release-seo.txt','text/plain')
-$('export').onclick=()=>download(JSON.stringify(data,null,2),'seo-report-'+$('history').value+'.json','application/json')
+$('export').onclick=()=>download(JSON.stringify(data,null,2),'seo-report-'+reportId+'.json','application/json')
 $('start').onclick=()=>select('New scan')
 $('editPrefs').onclick=()=>select('Settings')
 async function load(id){
- const r=await api('/report/'+id)
- data=r;$('history').value=id;$('export').disabled=false
+ const version=++loadVersion
+ const r=await api('/report/'+id);if(version!==loadVersion)return
+ reportId=id;data=r;$('history').value=id;$('export').disabled=false
  $('title').textContent=data.site;$('source').textContent=(data.config.demo?'Offline sample':'Public scan')+' · '+localTime(data.at)
  $('cards').replaceChildren()
  for(const [label,v] of [['Readiness',data.score==null?'—':data.score+'/100'],['Reviewed',data.reviewed+' / '+data.known],['Issues',data.pages.reduce((a,p)=>a+p.issues.length,0)],['AI drafts',data.drafts.length]]){
- const c=element('article',null,$('cards'));element('small',label,c);element('strong',v,c)}
+ const c=element('article',null,$('cards'));element('small',label,c);element('strong',v,c)
+ const dest={'Reviewed':'Pages','Issues':'Action plan','AI drafts':'Drafts'}[label]
+ if(dest)action(c,'View '+dest.toLowerCase(),()=>select(dest))
+ else action(c,'Scoring guide',()=>{const a=$('notes').querySelector('details');a.open=true;a.scrollIntoView()})}
+ $('coverage').hidden=data.complete
+ $('coverage').textContent='Partial coverage · The score covers reviewed pages only. '+(data.known-data.reviewed)+' discovered URLs were not reviewed. Check Pages and crawl limits.'
  await select(selected)
 }
 async function refresh(id){
  ws=await api('/workspace');$('auth').hidden=true;$('shell').hidden=false
  $('org').textContent=ws.name;$('identity').textContent=ws.email;$('role').textContent=ws.role+' · '+ws.prefs.market
  nav();$('history').replaceChildren()
- for(const [n,site,at] of ws.runs){const opt=element('option',site+' · '+localTime(at),$('history'));opt.value=n}
+ for(const [n,site,at] of ws.runs){const opt=element('option',site+' · #'+n+' · '+localTime(at),$('history'));opt.value=n}
  if(ws.runs.length)await load(id||ws.runs[0][0]);else{data=null;await select(selected)}
 }
+let scanning=false
 async function run(payload){
+ if(scanning)return
+ scanning=true
  const b=$('form').querySelector('button');b.disabled=$('demo').disabled=true;notice('Checking pages and selected providers. This may take several minutes.');$('msg').scrollIntoView()
  try{const r=await api('/scan',payload);selected='Overview';await refresh(r.id)}
- catch(e){statusError(e)}finally{b.disabled=false;$('demo').disabled=ws.role==='viewer'}
+ catch(e){statusError(e)}finally{scanning=false;b.disabled=false;$('demo').disabled=ws.role==='viewer'}
 }
 $('demo').onclick=()=>run({demo:true})
 $('form').onsubmit=e=>{e.preventDefault();run({url:$('url').value,authorized:$('authorized').checked,schedule:$('schedule').checked})}
-$('history').onchange=()=>load($('history').value).catch(statusError)
+$('history').onchange=async()=>{
+ const h=$('history'),next=h.value;h.disabled=true
+ try{await load(next)}catch(e){h.value=reportId;statusError(e)}finally{h.disabled=false}
+}
 refresh().catch(e=>{if(e.message!=='Please sign in.')$('loginError').textContent=e.message})
 </script></body></html>
